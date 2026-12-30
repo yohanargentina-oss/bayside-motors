@@ -164,6 +164,8 @@ try {
   dire(await p.textContent('.liseuse p') === '2 / 7', 'magazine, page tournée');
 
   // 3. Le coffre
+  // Le son de la roue est noté : il ne doit jamais repartir du début avant l'arrêt.
+  await p.addInitScript(() => { const A = window.Audio; window.sons = []; window.Audio = function (u) { const a = new A(u); window.sons.push(a); a.addEventListener('timeupdate', () => { if (a.currentTime < (a.vu || 0) - 0.5) a.reparti = true; a.vu = a.currentTime; }); return a; }; });
   await p.goto(`${URL_SITE}/caisse/`);
   const ouvrir = async (nom, code) => { await p.fill('[name=nom]', nom); await p.fill('[name=code]', code); await p.press('[name=code]', 'Enter'); };
   await ouvrir('Marc', '4821');
@@ -171,6 +173,7 @@ try {
   await ouvrir('Marc Dupuis', '0000');
   await p.waitForFunction(() => !/^(Ouverture en cours…)?$/.test(document.querySelector('.coffre .message').textContent));
   dire(/invalide/.test(await p.textContent('.coffre .message')), 'coffre, faux code refusé', await p.textContent('.coffre .message'));
+  await p.evaluate(() => window.sons.forEach((a) => { a.vu = 0; a.reparti = false; }));
   await ouvrir('Marc Dupuis', '4821');
   await p.waitForSelector('.rouleau li');
   await p.waitForTimeout(2200);
@@ -178,6 +181,8 @@ try {
   await p.waitForSelector('.gain strong', { timeout: 15000 });
   await p.waitForTimeout(700);
   await p.screenshot({ path: join(CAPTURES, 'coffre-gain.png') });
+  const roue = await p.evaluate(() => window.sons.map((a) => ({ boucle: a.loop, reparti: Boolean(a.reparti), vu: a.vu, arrete: a.paused })));
+  dire(roue.length === 1 && roue[0].vu > 3 && roue[0].arrete && !roue[0].boucle && !roue[0].reparti, 'coffre, le son de la roue joue une seule fois', JSON.stringify(roue));
   const note = JSON.parse(readFileSync(join(donnees, 'coffre/gagnants.json'), 'utf8'));
   dire(note.length === 1 && note[0].lot === await p.textContent('.gain strong'), 'coffre, le lot montré est le lot noté', note[0].lot);
   await ouvrir('Hélène Morel', '4821');
