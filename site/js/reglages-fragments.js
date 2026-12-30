@@ -4,7 +4,7 @@ const STATUTS = { disponible: 'Disponible', utilise: 'Utilisé', expire: 'Expir�
 const ECHANGES = { fait: 'Fait', annule: 'Annulé', invalide: 'Plus valable (joueur ou véhicule supprimé)' };
 const TROP = 300; // au-delà, un tableau de codes ralentit la page : le filtre sert à trouver les autres
 
-export function creerOngletFragments({ api, champ, coche, photo, brancher, dire, sale, e }) {
+export function creerOngletFragments({ api, champ, coche, photo, brancher, dire, sale, e, compte }) {
   const options = (liste, valeur) => liste.map(([k, t]) => `<option value="${e(k)}" ${String(k) === String(valeur) ? 'selected' : ''}>${e(t)}</option>`).join('');
   const choix = (libelle, cle, valeur, liste) => `<label class="champ"><span>${libelle}</span><select data-cle="${cle}">${options(liste, valeur)}</select></label>`;
   // Ces champs servent à un seul bouton, juste en dessous : ils ne font pas partie des réglages à enregistrer.
@@ -199,8 +199,8 @@ export function creerOngletFragments({ api, champ, coche, photo, brancher, dire,
       <section><h2>Le ticket, les sons et les vidéos</h2><p>Image "Titre" du ticket</p>${photo('titreTicket', etat.titreTicket)}
         <p>Pour un son ou une vidéo, écrivez l’adresse du fichier : un fichier du site, comme medias/fragments-forge.mp4, ou une adresse qui commence par https://. Si la case est vide, le jeu utilise son propre son ou sa propre animation.</p>
         <div class="deux">${champ('Son de grattage', 'sonGrattage', etat.sonGrattage)}${champ('Son de victoire', 'sonVictoire', etat.sonVictoire)}${champ('Vidéo de forge', 'videoForge', etat.videoForge)}${champ('Vidéo d’échange', 'videoEchange', etat.videoEchange)}</div></section>
-      <section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque ticket, forge, échange et véhicule complété est annoncé dans ce salon. Gardez cette adresse pour vous.' })}</section>
-      <section><h2>Tout recommencer</h2><p>Ce bouton efface tous les joueurs, leurs fragments et leurs échanges. Les codes, les vendeurs et les réglages restent.</p>${bouton('Remettre le jeu à zéro', 'remise-a-zero')}</section></div>`;
+      ${compte().proprietaire ? `<section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque ticket, forge, échange et véhicule complété est annoncé dans ce salon. Gardez cette adresse pour vous.' })}</section>
+      <section><h2>Tout recommencer</h2><p>Ce bouton efface tous les joueurs, leurs fragments et leurs échanges. Les codes, les vendeurs et les réglages restent.</p>${bouton('Remettre le jeu à zéro', 'remise-a-zero')}</section>` : ''}</div>`;
     }
 
     /* ---- gestes */

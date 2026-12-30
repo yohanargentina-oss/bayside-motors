@@ -1,9 +1,10 @@
 // Les réglages des jeux : la Caisse Mystère, la Caverne, le ticket à gratter et la précommande VIP.
 const RARETES = [['common', 'Commun'], ['rare', 'Rare'], ['epic', 'Épique'], ['special', 'Édition limitée']];
 
-export function creerOngletsJeux({ api, champ, coche, photo, ordre, brancher, sale, e }) {
+export function creerOngletsJeux({ api, champ, coche, photo, ordre, brancher, sale, e, compte }) {
   const choix = (libelle, cle, valeur, liste) => `<label class="champ"><span>${libelle}</span><select data-cle="${cle}">${liste.map(([k, t]) => `<option value="${k}" ${k === valeur ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  const discord = (valeur, aide) => `<section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', valeur, { type: 'password', plus: 'autocomplete="off"', aide: `${aide} Gardez cette adresse pour vous.` })}</section>`;
+  // L'adresse Discord ne se montre qu'au propriétaire.
+  const discord = (valeur, aide) => !compte().proprietaire ? '' : `<section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', valeur, { type: 'password', plus: 'autocomplete="off"', aide: `${aide} Gardez cette adresse pour vous.` })}</section>`;
   const tableau = (titre, colonnes, lignes, vide) => `<section><h2>${titre}</h2><div class="tableau"><table><thead><tr>${colonnes.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${lignes.map((l) => `<tr>${l.map((c) => `<td>${e(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${colonnes.length}">${vide}</td></tr>`}</tbody></table></div></section>`;
   const lignes = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
   // Une liste de noms collée d'un coup, comme dans l'ancien admin.

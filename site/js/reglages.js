@@ -6,6 +6,7 @@ import { creerCoquille } from '../admin/coquille.js';
 import { creerMedias } from '../admin/medias.js';
 import { frais } from './frais.js';
 import { ongletBoutique } from './reglages-boutique.js';
+import { ongletEquipe } from './reglages-equipe.js';
 import { creerOngletFragments } from './reglages-fragments.js';
 import { creerOngletsJeux } from './reglages-jeux.js';
 
@@ -13,6 +14,8 @@ const { base, service, style } = window.BAYSIDE;
 const zone = document.querySelector('#reglages');
 let jeton = sessionStorage.getItem('bayside_jeton') || '';
 let catalogue = [];
+let compte = null; // qui est connecté, et ses droits
+const peut = (droit) => compte.droits.includes(droit);
 
 async function api(methode, chemin, corps) {
   let r;
@@ -25,20 +28,22 @@ async function api(methode, chemin, corps) {
   } catch { throw new Error('La connexion s’est coupée. Rien n’a été enregistré : réessayez dans un instant.'); }
   if (r.ok) return r;
   if (r.code === 'connexion') oublier();
-  throw new Error(r.message || 'Le service n’a pas répondu. Réessayez dans un instant.');
+  if (r.code === 'mot-de-passe' && compte) { compte.aChanger = true; motDePasse(); }
+  throw Object.assign(new Error(r.message || 'Le service n’a pas répondu. Réessayez dans un instant.'), { code: r.code });
 }
 function oublier() { jeton = ''; sessionStorage.removeItem('bayside_jeton'); }
 
 const coquille = creerCoquille({ zone, site: 'Bayside Motors', logo: `${base}/images/marque/logo-480.webp`, base, e, aller: (k) => ouvrir(k) });
 const { dire, sale, propre } = coquille;
-// Où une image sert, avant de l'effacer. La question se pose rarement : on relit alors chaque page des réglages.
+// Où une image sert, avant de l'effacer (propriétaire seulement). La question se pose rarement : on relit alors chaque page des réglages.
 const USAGES = [['la page d’accueil', 'accueil'], ['les produits', 'boutique'], ['la Caisse Mystère', 'coffre'], ['le calendrier', 'calendrier'], ['la Caverne', 'caverne'], ['les Fragments', 'fragments']];
 const medias = creerMedias({
-  base, api, e, adresse,
+  base, api, e, adresse, peutEffacer: () => compte.proprietaire,
   groupes: [['reglages', 'Envoyées depuis les réglages'], ['bibliotheque', 'Ancienne bibliothèque'], ['produits', 'Les produits'], ['pages', 'Les pages du site'], ['lots', 'Les lots'], ['calendrier', 'Le calendrier'], ['fragments', 'Les Fragments'], ['magazine', 'Le magazine'], ['marque', 'Le logo']],
   usages: async (c) => (await Promise.all(USAGES.map(async ([nom, route]) => (JSON.stringify(await api('GET', route)).includes(c) ? nom : '')))).filter(Boolean),
 });
 const { apercus, photo } = medias;
+const retenir = (r) => { jeton = r.jeton; compte = r.compte; sessionStorage.setItem('bayside_jeton', jeton); };
 
 const champ = (libelle, cle, valeur, o = {}) => `<label class="champ ${o.classe || ''}"><span>${libelle}</span>${
   o.type === 'long' ? `<textarea data-cle="${cle}" rows="${o.lignes || 4}">${e(valeur)}</textarea>`
@@ -55,43 +60,79 @@ function poser(objet, cle, valeur) {
 const lireChamp = (el) => (el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value);
 
 function connexion(texte = '') {
+  compte = null;
   const form = coquille.entree(`<form class="connexion"><h1>Connexion aux réglages</h1>
+    <label class="champ"><span>Votre nom</span><input name="nom" autocomplete="username" maxlength="40"><small>Si vous êtes le propriétaire du site, laissez cette case vide pour ouvrir vos réglages.</small></label>
     <label class="champ"><span>Mot de passe</span><input type="password" name="mdp" autocomplete="current-password" required></label>
     <button class="bouton" type="submit">Se connecter</button><p class="message" role="alert">${e(texte)}</p></form>`);
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    const bouton = form.querySelector('button');
+    bouton.disabled = true;
     try {
-      ({ jeton } = await api('POST', 'connexion', { motDePasse: form.mdp.value }));
-      sessionStorage.setItem('bayside_jeton', jeton);
-      entrer();
+      retenir(await api('POST', 'connexion', { nom: form.elements.nom.value.trim(), motDePasse: form.mdp.value }));
+      entrer(form.mdp.value);
     } catch (err) { form.querySelector('.message').textContent = err.message; }
+    bouton.disabled = false;
   });
 }
 
-const outils = { api, champ, coche, photo, ordre, brancher: (...a) => brancher(...a), dire, sale, propre, e, adresse, base, apercus, medias };
-const jeux = creerOngletsJeux(outils);
-// clé : [nom dans le menu, page, ce qu'on y voit sur le site]. Les noms sont ceux de l'ancien admin WordPress.
-const ONGLETS = {
-  tableau: ['Tableau de bord', ongletTableau, { barre: false }],
-  accueil: ['Page d’accueil', ongletAccueil, { voir: '/' }], boutique: ['Produits', (p) => ongletBoutique(p, outils), { voir: 'boutique/', barre: false }],
-  medias: ['Médias', (p) => medias.galerie(p), { barre: false }], avis: ['Avis', ongletAvis, { voir: 'avis/' }], menu: ['Menus', ongletMenu, { voir: '/', icone: 'menus' }],
-  coffre: ['Caisse Mystère', jeux.coffre, { voir: 'caisse/' }], calendrier: ['Calendrier de l’Avent', ongletCalendrier, { voir: 'calendrier/' }], caverne: ['La Caverne', jeux.caverne, { voir: 'caverne/' }],
-  ticket: ['Ticket à gratter', jeux.ticket, { voir: 'private/' }], precommande: ['Précommande VIP', jeux.precommande, { voir: 'preorder-vip/' }], fragments: ['Fragments', creerOngletFragments(outils), { voir: 'fragment/' }],
-  modules: ['Extensions', ongletModules, { icone: 'extensions', barre: false }],
-};
-const GROUPES = [['', ['tableau']], ['Le site', ['accueil', 'boutique', 'medias', 'avis', 'menu']], ['Les jeux', ['coffre', 'calendrier', 'caverne', 'ticket', 'precommande', 'fragments']], ['Réglages', ['modules']]];
+const entrer = (provisoire) => (compte.aChanger ? motDePasse(provisoire) : monter());
 
-function entrer() {
+// À la première connexion d'un sous-admin, cet écran passe avant tout le reste.
+function motDePasse(provisoire = '') {
+  const premier = compte.aChanger;
+  const saisie = (libelle, nom, auto, valeur = '', aide = '') => `<label class="champ"><span>${libelle}</span><input type="password" name="${nom}" autocomplete="${auto}" value="${e(valeur)}" required>${aide ? `<small>${aide}</small>` : ''}</label>`;
+  const form = coquille.entree(`<form class="connexion"><h1>${premier ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'}</h1>
+    ${premier ? '<p>Le mot de passe que vous avez reçu ne sert qu’une fois. Choisissez-en un à vous, puis les réglages s’ouvriront.</p>' : ''}
+    ${saisie(premier ? 'Le mot de passe que vous avez reçu' : 'Votre mot de passe actuel', 'ancien', 'current-password', provisoire)}
+    ${saisie('Votre nouveau mot de passe', 'nouveau', 'new-password', '', 'Écrivez au moins 12 caractères.')}
+    ${saisie('Le même nouveau mot de passe, une deuxième fois', 'encore', 'new-password')}
+    <button class="bouton" type="submit">Enregistrer mon mot de passe</button><p class="message" role="alert"></p>
+    <button class="bouton calme" type="button">${premier ? 'Se déconnecter' : 'Revenir aux réglages'}</button></form>`);
+  const dit = form.querySelector('.message');
+  form.querySelector('.calme').onclick = () => { if (premier) { oublier(); connexion('Vous êtes déconnecté.'); } else monter(); };
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const { ancien, nouveau, encore } = form.elements;
+    if (nouveau.value.length < 12) { dit.textContent = 'Le nouveau mot de passe est trop court. Écrivez au moins 12 caractères.'; return; }
+    if (nouveau.value !== encore.value) { dit.textContent = 'Les deux nouveaux mots de passe sont différents. Retapez-les tous les deux.'; return; }
+    try {
+      retenir(await api('POST', 'compte/mot-de-passe', { ancien: ancien.value, nouveau: nouveau.value }));
+      monter();
+    } catch (err) { if (jeton) dit.textContent = err.message; else connexion(err.message); }
+  });
+}
+
+const outils = { api, champ, coche, photo, ordre, brancher: (...a) => brancher(...a), dire, sale, propre, e, adresse, base, apercus, medias, compte: () => compte };
+const jeux = creerOngletsJeux(outils);
+// clé : [nom dans le menu, page, droits qui l'ouvrent, ce qu'on y voit sur le site]. Les noms sont ceux de l'ancien admin WordPress.
+const PHOTOS = ['accueil', 'boutique', 'coffre', 'calendrier', 'caverne', 'fragments'];
+const ONGLETS = {
+  tableau: ['Tableau de bord', ongletTableau, null, { barre: false }],
+  accueil: ['Page d’accueil', ongletAccueil, ['accueil'], { voir: '/' }], boutique: ['Produits', (p) => ongletBoutique(p, outils), ['boutique'], { voir: 'boutique/', barre: false, icone: 'produits' }],
+  medias: ['Médias', (p) => medias.galerie(p), PHOTOS, { barre: false }], avis: ['Avis', ongletAvis, ['avis'], { voir: 'avis/' }], menu: ['Menus', ongletMenu, ['menu'], { voir: '/', icone: 'menus' }],
+  coffre: ['Caisse Mystère', jeux.coffre, ['coffre'], { voir: 'caisse/' }], calendrier: ['Calendrier de l’Avent', ongletCalendrier, ['calendrier', 'bons'], { voir: 'calendrier/' }],
+  caverne: ['La Caverne', jeux.caverne, ['caverne'], { voir: 'caverne/' }], ticket: ['Ticket à gratter', jeux.ticket, ['ticket'], { voir: 'private/' }],
+  precommande: ['Précommande VIP', jeux.precommande, ['precommande'], { voir: 'preorder-vip/' }], fragments: ['Fragments', creerOngletFragments(outils), ['fragments'], { voir: 'fragment/' }],
+  modules: ['Extensions', ongletModules, ['modules'], { icone: 'extensions', barre: false }],
+  equipe: ['Équipe', (p) => ongletEquipe(p, outils), ['equipe'], { barre: false }],
+};
+const GROUPES = [['', ['tableau']], ['Le site', ['accueil', 'boutique', 'medias', 'avis', 'menu']], ['Les jeux', ['coffre', 'calendrier', 'caverne', 'ticket', 'precommande', 'fragments']], ['Réglages', ['modules', 'equipe']]];
+const permis = (k) => !ONGLETS[k][2] || ONGLETS[k][2].some(peut);
+
+function monter() {
   coquille.monter({
-    groupes: GROUPES.map(([titre, cles]) => [titre, cles.map((k) => [k, ONGLETS[k][0], ONGLETS[k][2].icone || (k === 'boutique' ? 'produits' : k)])]),
-    gestes: [['Se déconnecter', () => { oublier(); connexion('Vous êtes déconnecté.'); }, 'sortir']],
+    groupes: GROUPES.map(([titre, cles]) => [titre, cles.filter(permis).map((k) => [k, ONGLETS[k][0], ONGLETS[k][3].icone || k])]).filter(([, liste]) => liste.length),
+    qui: compte.proprietaire ? 'Vous êtes le propriétaire du site' : `Vous êtes ${e(compte.nom)}`,
+    gestes: [...(compte.proprietaire ? [] : [['Changer mon mot de passe', () => motDePasse(), 'mdp']]), ['Se déconnecter', () => { oublier(); connexion('Vous êtes déconnecté.'); }, 'sortir']],
   });
   ouvrir(location.hash.slice(1), true);
 }
 async function ouvrir(demande, sansTrace) {
-  const nom = Object.hasOwn(ONGLETS, demande) ? demande : 'tableau';
+  const nom = Object.hasOwn(ONGLETS, demande) && permis(demande) ? demande : 'tableau';
   if (location.hash.slice(1) !== nom) history[sansTrace ? 'replaceState' : 'pushState'](null, '', `#${nom}`);
-  const [titre, dessiner, { voir, barre }] = ONGLETS[nom];
+  const [titre, dessiner, , { voir, barre }] = ONGLETS[nom];
   const panneau = coquille.page(nom, { titre, voir, barre });
   try { await dessiner(panneau); } catch (err) { if (!jeton) connexion(err.message); else if (panneau.isConnected) panneau.innerHTML = `<p class="message">${e(err.message)}</p>`; }
 }
@@ -133,13 +174,15 @@ function brancher(panneau, etat, { dessiner, change = () => {}, enregistrer, agi
 
 /* ---------- Le tableau de bord ---------- */
 async function ongletTableau(panneau) {
+  if (!compte.proprietaire && !compte.droits.length) { panneau.innerHTML = '<p>Votre compte n’ouvre encore aucune page. Demandez à la personne qui l’a créé de vous donner un droit, puis rechargez cette page.</p>'; return; }
   // Une partie qui ne répond pas ne doit pas empêcher de voir les autres.
-  const [avis, bons, caverne, etat] = await Promise.all([api('GET', 'avis'), api('GET', 'calendrier/gagnants'), api('GET', 'caverne'), fetch(`${service}/api/modules`).then((r) => r.json())].map((p) => p.catch((err) => { if (!jeton) throw err; return null; })));
+  const lue = (droit, chemin) => (peut(droit) ? api('GET', chemin).catch((err) => { if (!jeton) throw err; return null; }) : null);
+  const [avis, bons, caverne, etat] = await Promise.all([lue('avis', 'avis'), lue('bons', 'calendrier/gagnants'), lue('caverne', 'caverne'), fetch(`${service}/api/modules`).then((x) => x.json()).catch(() => null)]);
   const attente = avis?.attente.length || 0;
   const aRemettre = bons?.gagnants.filter((g) => !g.remisLe).length || 0;
   const modules = etat?.modules || {};
   const s = (n) => (n > 1 ? 's' : '');
-  coquille.pastille('avis', attente);
+  if (peut('avis')) coquille.pastille('avis', attente);
   coquille.tableau(panneau, {
     aFaire: [
       attente && [`${attente} avis ${attente > 1 ? 'attendent' : 'attend'} votre réponse avant de s’afficher sur le site.`, 'avis', 'Lire les avis'],
@@ -150,7 +193,8 @@ async function ongletTableau(panneau) {
       ['accueil', 'Changer la promo', 'La promo de la semaine et les blocs de la page d’accueil'], ['boutique', 'Modifier un produit', 'Ajouter un véhicule, changer un prix ou une photo', 'produits'],
       ['medias', 'Voir les images', 'Toute la bibliothèque, et l’envoi de nouvelles images'], ['avis', 'Lire les avis', 'Publier ou refuser l’avis d’un client'],
       ['coffre', 'Régler la Caisse Mystère', 'Les codes, les chances, les lots et les gagnants'], ['menu', 'Changer le menu', 'Choisir les pages montrées en haut et en bas du site', 'menus'],
-    ],
+      ['equipe', 'Gérer l’équipe', 'Donner un accès à une personne, avec les droits que vous choisissez'],
+    ].filter(([k]) => permis(k)),
     etats: PARTIES.map(([k, t]) => [t, modules[k] !== false]),
   });
 }
@@ -303,7 +347,7 @@ async function ongletAvis(panneau) {
     <section><h2>Comment ça marche</h2>${coche('Lire chaque avis avant qu’il s’affiche sur le site', 'moderation', etat.moderation)}
       ${champ('Les employés qu’un client peut noter, un nom par ligne', 'employes', etat.employes, { type: 'long', aide: 'Si la liste est vide, les clients notent seulement l’entreprise.' })}
       ${champ('D’autres mots à refuser, un par ligne', 'motsInterdits', etat.motsInterdits, { type: 'long', aide: 'Les insultes courantes sont déjà refusées.' })}
-      ${champ('Adresse du webhook Discord', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque nouvel avis est annoncé dans ce salon. Gardez cette adresse pour vous.' })}</section>
+      ${compte.proprietaire ? champ('Adresse du webhook Discord', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque nouvel avis est annoncé dans ce salon. Gardez cette adresse pour vous.' }) : ''}</section>
     <section><details class="question"><summary>Les ${publies.length} avis publiés</summary><ul>${publies.map((a, i) => montrer(a, `<button type="button" data-agir="enlever" data-i="${i}">Retirer du site</button>`)).join('')}</ul></details></section></div>`;
   }
   dessiner();
@@ -326,15 +370,19 @@ async function ongletAvis(panneau) {
 
 /* ---------- Le calendrier ---------- */
 async function ongletCalendrier(panneau) {
-  const [{ reglages: etat, motsChoisis }, bilan] = await Promise.all([api('GET', 'calendrier'), api('GET', 'calendrier/gagnants')]);
+  const reglable = peut('calendrier');
+  const [lu, bilan] = await Promise.all([reglable ? api('GET', 'calendrier') : null, peut('bons') ? api('GET', 'calendrier/gagnants') : null]);
+  const etat = lu?.reglages ?? {};
+  const motsChoisis = lu?.motsChoisis ?? [];
+  zone.querySelector('.enregistrer button').hidden = !reglable;
   function dessiner() {
     panneau.innerHTML = `<div class="formulaire large">
-    <section><h2>Les clients</h2>${champ('Un nom par ligne', 'clients', etat.clients, { type: 'long', lignes: 10, aide: 'Seules ces personnes peuvent ouvrir leur calendrier.' })}
+    ${reglable ? `<section><h2>Les clients</h2>${champ('Un nom par ligne', 'clients', etat.clients, { type: 'long', lignes: 10, aide: 'Seules ces personnes peuvent ouvrir leur calendrier.' })}
       <details class="question"><summary>Un client a oublié son mot secret (${motsChoisis.length} ${motsChoisis.length > 1 ? 'mots choisis' : 'mot choisi'})</summary><ul class="mots">${motsChoisis.map((n) => `<li>${e(n)}<button type="button" data-agir="effacer" data-nom="${e(n)}">Effacer son mot secret</button></li>`).join('') || '<li>Personne n’a encore choisi de mot secret.</li>'}</ul></details></section>
-    <section><h2>Les cadeaux</h2><p>Chaque jour a 4 cadeaux possibles, avec leurs chances en %.</p>${etat.jours.map((j, d) => `<details class="question"><summary>${d ? d + 1 : '1er'} décembre : ${e(j.map((c) => c.prix).filter(Boolean).join(', ') || 'aucun cadeau')}</summary><div class="lots">${j.map((c, s) => `<div class="lot">${champ(`Cadeau ${s + 1}`, `jours.${d}.${s}.prix`, c.prix)}${champ('Chances, en %', `jours.${d}.${s}.probabilite`, c.probabilite, { type: 'number', plus: 'min="0" max="100" step="any"' })}${photo(`jours.${d}.${s}.image`, c.image)}</div>`).join('')}</div></details>`).join('')}</section>
-    <section><h2>Les bons gagnés en ${bilan.annee}</h2><button class="bouton calme" type="button" data-agir="csv">Télécharger la liste</button><div class="tableau"><table><thead><tr><th>Jour</th><th>Client</th><th>Cadeau</th><th>Bon</th><th>Remis</th></tr></thead><tbody>${bilan.gagnants.map((g) => `<tr><td>${g.jour}</td><td>${e(g.client)}</td><td>${e(g.prix)}</td><td>${e(g.bon)}</td><td><button type="button" data-agir="remis" data-bon="${e(g.bon)}">${g.remisLe ? 'Remis, annuler' : 'Marquer comme remis'}</button></td></tr>`).join('') || '<tr><td colspan="5">Aucune case ouverte pour l’instant.</td></tr>'}</tbody></table></div></section>
-    <section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"' })}${champ('Message envoyé à chaque case ouverte', 'modeleDiscord', etat.modeleDiscord, { type: 'long', lignes: 6, aide: 'Les mots entre accolades sont remplacés : {client}, {day}, {prize}, {voucher}, {image}.' })}</section>
-    <section><h2>Essayer le calendrier</h2>${coche('Mode test : tant que vous êtes connecté ici, vous ouvrez les cases sans prendre celles des clients', 'modeTest', etat.modeTest)}${champ('Faire comme si on était le (décembre)', 'jourTest', etat.jourTest, { type: 'number', plus: 'min="1" max="25"' })}</section></div>`;
+    <section><h2>Les cadeaux</h2><p>Chaque jour a 4 cadeaux possibles, avec leurs chances en %.</p>${etat.jours.map((j, d) => `<details class="question"><summary>${d ? d + 1 : '1er'} décembre : ${e(j.map((c) => c.prix).filter(Boolean).join(', ') || 'aucun cadeau')}</summary><div class="lots">${j.map((c, s) => `<div class="lot">${champ(`Cadeau ${s + 1}`, `jours.${d}.${s}.prix`, c.prix)}${champ('Chances, en %', `jours.${d}.${s}.probabilite`, c.probabilite, { type: 'number', plus: 'min="0" max="100" step="any"' })}${photo(`jours.${d}.${s}.image`, c.image)}</div>`).join('')}</div></details>`).join('')}</section>` : ''}
+    ${bilan ? `<section><h2>Les bons gagnés en ${bilan.annee}</h2><button class="bouton calme" type="button" data-agir="csv">Télécharger la liste</button><div class="tableau"><table><thead><tr><th>Jour</th><th>Client</th><th>Cadeau</th><th>Bon</th><th>Remis</th></tr></thead><tbody>${bilan.gagnants.map((g) => `<tr><td>${g.jour}</td><td>${e(g.client)}</td><td>${e(g.prix)}</td><td>${e(g.bon)}</td><td><button type="button" data-agir="remis" data-bon="${e(g.bon)}">${g.remisLe ? 'Remis, annuler' : 'Marquer comme remis'}</button></td></tr>`).join('') || '<tr><td colspan="5">Aucune case ouverte pour l’instant.</td></tr>'}</tbody></table></div></section>` : ''}
+    ${reglable ? `<section><h2>Le message Discord</h2>${compte.proprietaire ? champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"' }) : ''}${champ('Message envoyé à chaque case ouverte', 'modeleDiscord', etat.modeleDiscord, { type: 'long', lignes: 6, aide: 'Les mots entre accolades sont remplacés : {client}, {day}, {prize}, {voucher}, {image}.' })}</section>
+    <section><h2>Essayer le calendrier</h2>${coche('Mode test : tant que vous êtes connecté ici, vous ouvrez les cases sans prendre celles des clients', 'modeTest', etat.modeTest)}${champ('Faire comme si on était le (décembre)', 'jourTest', etat.jourTest, { type: 'number', plus: 'min="1" max="25"' })}</section>` : ''}</div>`;
   }
   dessiner();
   brancher(panneau, etat, {
@@ -357,6 +405,17 @@ async function ongletCalendrier(panneau) {
   });
 }
 
-if (!service) coquille.entree('<div class="connexion"><h1>Réglages du site</h1><p>Le service des réglages n’est pas encore branché : cette page marchera dès qu’il sera en ligne.</p></div>');
-else if (jeton) entrer();
-else connexion();
+async function demarrer() {
+  if (!service) { coquille.entree('<div class="connexion"><h1>Réglages du site</h1><p>Le service des réglages n’est pas encore branché : cette page marchera dès qu’il sera en ligne.</p></div>'); return; }
+  if (!jeton) { connexion(); return; }
+  zone.innerHTML = '<p>Un instant…</p>';
+  try {
+    compte = (await api('GET', 'compte')).compte;
+    entrer();
+  } catch (err) {
+    if (!jeton) { connexion(err.message); return; }
+    zone.innerHTML = `<div class="connexion"><p class="message" role="alert">${e(err.message)}</p><button class="bouton" type="button">Réessayer</button></div>`;
+    zone.querySelector('button').onclick = demarrer;
+  }
+}
+demarrer();

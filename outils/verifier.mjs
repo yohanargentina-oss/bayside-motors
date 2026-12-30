@@ -277,6 +277,42 @@ try {
   dire(/plus/.test(await b.textContent('main')), 'fiche retirée : la page le dit', (await b.textContent('main')).trim().replace(/\s+/g, ' ').slice(0, 90));
   await b.close();
 
+  // Les sous-admins : le propriétaire en crée un, qui en crée un autre, sans jamais dépasser ses droits.
+  await p.click('[data-onglet=equipe]'); await p.click('[data-equipe=nouveau]');
+  await p.fill('[name=nom-membre]', 'Bastien'); for (const d of ['accueil', 'boutique', 'equipe']) await p.check(`[name=droit][value=${d}]`);
+  await p.click('[data-equipe=creer]'); const prov = (await p.textContent('.provisoire code')).trim();
+  await p.screenshot({ path: join(CAPTURES, 'reglages-equipe.png') });
+  const entrer = async (nom, provisoire, neuf, l = 390) => {
+    const c = await nav.newContext({ viewport: { width: l, height: 844 } }); const q = await c.newPage();
+    q.on('pageerror', (x) => soucis.push(`erreur ${nom} : ${x.message}`));
+    await q.goto(`${URL_SITE}/reglages/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
+    await q.waitForSelector('[name=encore]'); await q.fill('[name=ancien]', provisoire).catch(() => {}); await q.fill('[name=nouveau]', neuf); await q.fill('[name=encore]', neuf);
+    await q.click('form button[type=submit]'); await q.waitForSelector('.reg-menu', { state: 'attached' }); await q.waitForTimeout(500);
+    return q;
+  };
+  const vus = (q) => q.locator('[data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet).join(' '));
+  const q1 = await entrer('Bastien', prov, 'mot-de-passe-de-bastien');
+  dire(await vus(q1) === 'tableau accueil boutique medias equipe', 'sous-admin, seulement ses pages', await vus(q1));
+  dire(await q1.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'réglages sur téléphone, rien ne déborde');
+  await allerA(q1, 'equipe'); await q1.click('[data-equipe=nouveau]');
+  dire(await q1.locator('[name=droit]').evaluateAll((x) => x.map((y) => y.value).join(' ')) === 'accueil boutique equipe', 'sous-admin, ne peut donner que ses droits');
+  await q1.fill('[name=nom-membre]', 'Clara'); await q1.check('[name=droit][value=accueil]'); await q1.click('[data-equipe=creer]');
+  const prov2 = (await q1.textContent('.provisoire code')).trim(); await q1.screenshot({ path: join(CAPTURES, 'equipe-telephone.png'), fullPage: true });
+  const q2 = await entrer('Clara', prov2, 'mot-de-passe-de-clara');
+  dire(await vus(q2) === 'tableau accueil medias', 'sous-admin d’un sous-admin, seulement la promo et les images', await vus(q2));
+  await allerA(q2, 'accueil'); await q2.fill('[data-cle="promo.titre"]', 'Promo de Clara'); await q2.click('.enregistrer button');
+  await q2.waitForFunction(() => /C’est enregistré/.test(document.querySelector('.enregistrer .message').textContent), null, { timeout: 8000 }).catch(() => {});
+  const parClara = JSON.parse(readFileSync(join(copie, 'contenu/accueil.json'), 'utf8'));
+  dire(parClara.promo.titre === 'Promo de Clara', 'sous-admin, promo changée');
+  await p.click('[data-onglet=equipe]'); await p.waitForSelector('[data-equipe=bloquer]');
+  const texteEquipe = await p.textContent('.panneau');
+  dire(/Clara/.test(texteEquipe) && /Bastien/.test(texteEquipe), 'propriétaire, voit toute l’équipe et le journal'); await p.screenshot({ path: join(CAPTURES, 'reglages-equipe-2.png'), fullPage: true });
+  const comptes = JSON.parse(readFileSync(join(donnees, 'admin/comptes.json'), 'utf8'));
+  await p.click(`[data-equipe=bloquer][data-id="${comptes.find((x) => x.nom === 'Bastien').id}"]`); await p.waitForTimeout(1200);
+  await q2.fill('[data-cle="promo.titre"]', 'Encore moi'); await q2.click('.enregistrer button').catch(() => {}); await q2.waitForTimeout(1200);
+  dire(JSON.parse(readFileSync(join(copie, 'contenu/accueil.json'), 'utf8')).promo.titre === 'Promo de Clara', 'bloquer un sous-admin bloque aussi les siens', (await q2.textContent('#reglages')).trim().replace(/\s+/g, ' ').slice(0, 120));
+  await allerA(p, 'tableau');
+
   // 5. Les réglages : coffre et calendrier
   await p.click('[data-onglet=coffre]');
   await p.waitForSelector('[data-cle=listeCodes]');
