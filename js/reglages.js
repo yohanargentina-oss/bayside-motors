@@ -187,7 +187,7 @@ async function ongletAccueil(panneau) {
       const sansPrix = etat.promo.vehicules.find((v) => !v.nom.trim() || !v.prix);
       if (sansPrix) throw new Error(`Il manque le nom ou le prix ${sansPrix.nom ? `de « ${sansPrix.nom} »` : 'd’un véhicule en promo'}. Complétez-le ou retirez-le, puis enregistrez.`);
       await api('PUT', 'accueil', etat);
-      return 'C’est enregistré. L’accueil change dans deux minutes environ.';
+      return 'C’est enregistré. L’accueil change dans cinq minutes environ.';
     },
   });
 }
