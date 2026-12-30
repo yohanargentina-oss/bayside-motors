@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adresse, blocs, carteAvis, e, image, prix, promo, unAvis } from '../site/gabarits/accueil.mjs';
+import { MENU, MENU2 } from '../site/gabarits/menu.mjs';
 import { pagesFragments } from '../site/gabarits/fragments.mjs';
 import { pagesJeux } from '../site/gabarits/jeux.mjs';
 
@@ -31,8 +32,7 @@ const photo = (p, n = 0) => (p.images[n] ? `${p.images[n].src}-1280.webp` : 'ima
 const empreinte = (f) => createHash('sha1').update(readFileSync(join(RACINE, 'site', f))).digest('hex').slice(0, 8);
 const actif = (f) => `${BASE}/${f}?v=${empreinte(f)}`;
 
-const MENU = [['', 'Accueil'], ['boutique/', 'Boutique'], ['calendrier/', 'Calendrier'], ['avis/', 'Avis'], ['caisse/', 'Caisse Mystère']];
-const MENU2 = [['magazine/', 'magazine'], ['faq/', 'FAQ'], ['evenements/', 'Événements'], ['ou-sommes-nous/', 'Ou sommes-nous ?']];
+const { caches } = existsSync(join(RACINE, 'contenu/menu.json')) ? lire('menu.json') : { caches: [] }; // enlevées du menu dans les réglages
 // Ce qui se désactive dans les réglages : l'adresse de la page => son nom là-bas.
 const MODULES = { 'caisse/': 'coffre', 'calendrier/': 'calendrier', 'avis/': 'avis', 'magazine/': 'magazine' };
 const modules = existsSync(join(RACINE, 'contenu/modules.json')) ? lire('modules.json') : {};
@@ -42,7 +42,7 @@ const riche = (t) => e(t).replace(/&lt;(\/?(?:strong|em)|br)&gt;/g, '<$1>');
 const parasRiches = (l) => l.map((t) => `<p>${riche(t)}</p>`).join('');
 
 function page(chemin, { titre, description, corps, partage = 'images/entete/moto.webp', script = '', styles = [], classe = '', cache = false, module = MODULES[chemin] }) {
-  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}"${c === chemin ? ' aria-current="page"' : ''}${MODULES[c] ? ` data-lien-module="${MODULES[c]}"${modules[MODULES[c]] === false ? ' hidden' : ''}` : ''}>${t}</a>`).join('');
+  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}" data-menu="${c}"${caches.includes(c) ? ' data-menu-cache' : ''}${c === chemin ? ' aria-current="page"' : ''}${MODULES[c] ? ` data-lien-module="${MODULES[c]}"${modules[MODULES[c]] === false ? ' hidden' : ''}` : ''}>${t}</a>`).join('');
   const html = `<!doctype html>
 <html lang="fr">
 <head>
@@ -70,6 +70,7 @@ ${['style.css', ...styles].map((f) => `<link rel="stylesheet" href="${actif(f)}"
 <footer class="pied"><nav aria-label="Autres pages">${liens(MENU2)}</nav><p>2025 BAYSIDE – ALL RIGHTS RESERVED.</p></footer>
 <script>window.BAYSIDE=${JSON.stringify({ base: BASE, service: SERVICE }).replace(/</g, '\\u003c')}</script>
 <script type="module" src="${actif('js/modules.js')}"></script>
+<script type="module" src="${actif('js/menu.js')}"></script>
 ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
 </body>
 </html>`;

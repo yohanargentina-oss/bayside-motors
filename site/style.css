@@ -145,3 +145,5 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:639px){.deux,.trois{display:grid;gap:14px}}
 @media(min-width:1100px){.atelier{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.apercu{position:sticky;top:96px;align-self:start}.lots{grid-template-columns:repeat(4,1fr)}}
 .parties{display:grid;gap:10px;margin:0;padding:0;list-style:none}.parties li{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:14px 16px;border:1px solid var(--trait);border-left:4px solid #666;border-radius:8px}.parties li.active{border-left-color:#2ecc71}.parties div{flex:1 1 220px}.parties b{display:block}.parties span{color:var(--doux)}.parties .bouton{min-width:140px;justify-content:center}
+/* Un lien enlevé du menu dans les réglages. */
+[data-menu-cache]{display:none!important}

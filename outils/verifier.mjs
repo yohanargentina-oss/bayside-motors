@@ -63,6 +63,8 @@ try {
   // L'état activé ou désactivé que GitHub servirait, pris dans le dossier d'essai.
   const modulesCourants = (r) => r.fulfill({ body: existsSync(join(copie, 'contenu/modules.json')) ? readFileSync(join(copie, 'contenu/modules.json'), 'utf8') : '{}', contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });
   await ctx.route('**/contenu/modules.json', modulesCourants);
+  const menuCourant = (r) => r.fulfill({ body: existsSync(join(copie, 'contenu/menu.json')) ? readFileSync(join(copie, 'contenu/menu.json'), 'utf8') : '{"caches":[]}', contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });
+  await ctx.route('**/contenu/menu.json', menuCourant);
   mkdirSync(CAPTURES, { recursive: true });
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
@@ -311,6 +313,16 @@ try {
   await onglet('fragments', '[data-pli=codes]'); await p.screenshot({ path: join(CAPTURES, 'reglages-fragments.png'), fullPage: true });
   await p.locator('[data-pli]').evaluateAll((l) => l.forEach((x) => { x.open = true; })); await p.waitForTimeout(500); await p.screenshot({ path: join(CAPTURES, 'reglages-fragments-tout.png'), fullPage: true });
   await p.fill('[data-cle=coutForge]', '4'); [bien, mot] = await garder('enregistré'); dire(bien && JSON.parse(readFileSync(join(donnees, 'fragments/reglages.json'), 'utf8')).coutForge === 4, 'réglages, fragments enregistrés', mot);
+  // Le menu : les avis et la FAQ enlevés, leurs pages toujours ouvertes.
+  await onglet('menu', '[data-cle="montre.3"]'); await p.uncheck('[data-cle="montre.3"]'); await p.uncheck('[data-cle="montre.6"]');
+  [bien, mot] = await garder('enregistré'); dire(bien && JSON.stringify(JSON.parse(readFileSync(join(copie, 'contenu/menu.json'), 'utf8')).caches) === '["avis/","faq/"]', 'réglages, menu enregistré', mot);
+  await p.screenshot({ path: join(CAPTURES, 'reglages-menu.png') });
+  const mv = await ctx.newPage(); await mv.goto(`${URL_SITE}/`); await mv.waitForSelector('.menu [data-menu-cache]', { state: 'attached', timeout: 8000 }).catch(() => {});
+  dire(await mv.locator('.menu a:visible').count() === 4 && await mv.locator('.pied a:visible').count() === 3, 'menu, avis enlevés en haut et FAQ en bas');
+  await mv.screenshot({ path: join(CAPTURES, 'menu-sans-avis.png') });
+  await mv.setViewportSize({ width: 375, height: 812 }); await mv.goto(`${URL_SITE}/faq/`); await mv.click('.tiroir summary');
+  dire(await mv.locator('.tiroir a:visible').count() === 7 && await mv.locator('h1').count() === 1, 'menu du téléphone, page enlevée toujours ouverte');
+  await mv.close(); await p.check('[data-cle="montre.3"]'); await p.check('[data-cle="montre.6"]'); [bien, mot] = await garder('enregistré'); dire(bien, 'menu, tout remis', mot);
   await onglet('modules', '[data-agir=coffre]'); await p.click('[data-agir=coffre]'); await p.waitForFunction(() => /désactivé\./.test(document.querySelector('.enregistrer .message').textContent));
   await p.screenshot({ path: join(CAPTURES, 'reglages-modules.png'), fullPage: true });
   await joueur.goto(`${URL_SITE}/caisse/`); await joueur.waitForSelector('.ferme'); await photo('ferme');
