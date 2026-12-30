@@ -25,8 +25,8 @@ export function confettis(el, { nombre = 40, salves = 1 } = {}) {
 }
 export const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 
-// montrer(lot) joue l'ouverture ; phrase(lot, nom) rend le texte du gain.
-export function brancherCaisse({ jeu, fermee, montrer, phrase, apres = () => {}, avant = () => {} }) {
+// avant() part au clic, renonce() quand il n'y a pas de gain ; montrer(lot) joue l'ouverture ; phrase(lot, nom) rend le texte du gain.
+export function brancherCaisse({ jeu, fermee, montrer, phrase, apres = () => {}, avant = () => {}, renonce = () => {} }) {
   const form = document.querySelector('.coffre form');
   const message = form.querySelector('.message');
   const bouton = form.querySelector('button');
@@ -50,15 +50,16 @@ export function brancherCaisse({ jeu, fermee, montrer, phrase, apres = () => {},
     if (occupe || !service) return;
     if (nom.length < 6 || !nom.includes(' ')) { message.textContent = 'Écrivez votre nom et votre prénom, séparés par un espace.'; form.nom.focus(); return; }
     if (code.length !== 4) { message.textContent = 'Votre code a 4 chiffres. Vérifiez-le, puis réessayez.'; form.code.focus(); return; }
-    message.textContent = '';
+    message.textContent = 'Ouverture en cours…';
     gain.hidden = true;
     occupe = true;
     regarder();
     avant();
     try {
       const r = await fetch(`${service}/api/${jeu}/ouvrir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, code }) }).then((x) => x.json());
-      if (!r.ok) { message.textContent = r.message; return; }
+      if (!r.ok) { renonce(); message.textContent = r.message; return; }
       await montrer(r.lot);
+      message.textContent = '';
       gain.className = `gain ${classe(r.lot.rarete)}`;
       gain.innerHTML = phrase(r.lot, nom);
       gain.hidden = false;
@@ -66,6 +67,7 @@ export function brancherCaisse({ jeu, fermee, montrer, phrase, apres = () => {},
       form.code.value = '';
       apres(r.lot, gain);
     } catch {
+      renonce();
       message.textContent = 'La connexion s’est coupée avant la réponse. Si votre code est refusé au prochain essai, demandez au garage : votre gain y est peut-être déjà noté.';
     } finally {
       occupe = false;

@@ -169,7 +169,7 @@ try {
   await ouvrir('Marc', '4821');
   dire(/prénom/.test(await p.textContent('.coffre .message')) && await p.locator('.coffre form button').isHidden(), 'coffre, nom sans prénom refusé, bouton caché');
   await ouvrir('Marc Dupuis', '0000');
-  await p.waitForFunction(() => document.querySelector('.coffre .message').textContent);
+  await p.waitForFunction(() => !/^(Ouverture en cours…)?$/.test(document.querySelector('.coffre .message').textContent));
   dire(/invalide/.test(await p.textContent('.coffre .message')), 'coffre, faux code refusé', await p.textContent('.coffre .message'));
   await ouvrir('Marc Dupuis', '4821');
   await p.waitForSelector('.rouleau li');
@@ -181,7 +181,7 @@ try {
   const note = JSON.parse(readFileSync(join(donnees, 'coffre/gagnants.json'), 'utf8'));
   dire(note.length === 1 && note[0].lot === await p.textContent('.gain strong'), 'coffre, le lot montré est le lot noté', note[0].lot);
   await ouvrir('Hélène Morel', '4821');
-  await p.waitForFunction(() => document.querySelector('.coffre .message').textContent);
+  await p.waitForFunction(() => !/^(Ouverture en cours…)?$/.test(document.querySelector('.coffre .message').textContent));
   dire(/déjà utilisé/.test(await p.textContent('.coffre .message')), 'coffre, même code refusé juste après');
 
   // 4. Les réglages : l'accueil
@@ -329,7 +329,7 @@ try {
   await joueur.waitForTimeout(500); await photo('caverne-gain');
   dire(/lot légendaire!.*Akuma usée/s.test(await joueur.textContent('.gain')), 'caverne, lot gagné', (await joueur.textContent('.gain')).trim());
   await joueur.fill('[name=code]', '4822'); await joueur.click('.coffre form button');
-  await joueur.waitForFunction(() => document.querySelector('.coffre .message').textContent);
+  await joueur.waitForFunction(() => !/^(Ouverture en cours…)?$/.test(document.querySelector('.coffre .message').textContent));
   dire(/plus aucun lot/.test(await joueur.textContent('.coffre .message')), 'caverne, vide après le dernier lot');
 
   await joueur.goto(`${URL_SITE}/private/`);
