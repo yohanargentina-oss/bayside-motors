@@ -1,11 +1,11 @@
-// Construit le site : contenu/*.json + images/ + site/ -> dist/
+// Construit le site : contenu/*.json + images/ + site/ -> dist/ (mise en ligne : outils/mettre-en-ligne.mjs)
 // node outils/construire.mjs            (adresse à la racine)
 // BASE=/bayside-motors node outils/construire.mjs   (adresse github.io)
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adresse, blocs, e, image, prix, promo } from '../site/gabarits/accueil.mjs';
+import { adresse, blocs, carteAvis, e, image, prix, promo, unAvis } from '../site/gabarits/accueil.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.SORTIE || join(RACINE, 'dist');
@@ -88,16 +88,6 @@ const carte = (p, i = 0) => `
     <span class="vehicule-nom">${e(p.nom)}</span><span class="vehicule-prix">${prix(p.prix)}</span>
   </a>
 </li>`;
-
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const dateAvis = (d) => `${MOIS[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
-const etoiles = (n) => `<span class="etoiles" role="img" aria-label="${n} étoiles sur 5">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
-const unAvis = (a) => `
-<li class="avis"><header><b>${e(a.nom)}</b>${etoiles(a.note)}<span>${e(a.sujet)}</span><time datetime="${a.date}">${dateAvis(a.date)}</time></header>
-<div>${a.texte.split('\n').map((l) => `<p>${e(l)}</p>`).join('')}</div></li>`;
-const carteAvis = (a) => `
-<li class="carte-avis"><span class="guillemet" aria-hidden="true">“</span><span class="etoiles" role="img" aria-label="${a.note} étoiles sur 5">${'★'.repeat(a.note)}<i>${'★'.repeat(5 - a.note)}</i></span>
-<p>${e(a.texte)}</p><footer><div><b>${e(a.nom)}</b><time datetime="${a.date}">${dateAvis(a.date)}</time><span class="verifie">Vérifié</span></div><small>À propos de ${/^Employé/.test(a.sujet) ? `l’employé ${e(a.sujet.replace(/^Employé\s*-\s*/, ''))}` : 'l’entreprise'}</small></footer></li>`;
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });

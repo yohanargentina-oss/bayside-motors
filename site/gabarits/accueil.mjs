@@ -8,13 +8,17 @@ export const prix = (n) => (n > 0 ? `$${String(Math.round(n)).replace(/\B(?=(\d{
 
 const externe = (lien) => /^https?:\/\//i.test(lien);
 
+// Ce que la page de réglages enregistre se lit ici : le site n'a pas besoin d'être reconstruit pour le montrer.
+export const DEPOT = 'https://raw.githubusercontent.com/yohanargentina-oss/bayside-motors/main';
+
 // Un lien du site ou en https, rien d'autre : le contenu vient d'un formulaire.
 export function adresse(lien, base) {
   const l = String(lien ?? '').trim();
   if (!l) return '';
   if (/^https:\/\//i.test(l)) return l;
   if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(l)) return '';
-  return `${base}/${l.replace(/^\/+/, '')}`;
+  const chemin = l.replace(/^\/+/, '');
+  return `${chemin.startsWith('images/reglages/') ? DEPOT : base}/${chemin}`;
 }
 
 // « xxx-1280.webp » existe aussi en 480 px ; une image envoyée par les réglages n'a qu'une taille.
@@ -73,3 +77,13 @@ export function blocs(liste, base) {
   </div></div></section>`;
   }).join('');
 }
+
+/* Les avis : la page des avis et la bande de l’accueil */
+const dateAvis = (d) => `${MOIS[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
+const etoiles = (n) => `<span class="etoiles" role="img" aria-label="${n} étoiles sur 5">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+export const unAvis = (a) => `
+<li class="avis"><header><b>${e(a.nom)}</b>${etoiles(a.note)}<span>${e(a.sujet)}</span><time datetime="${a.date}">${dateAvis(a.date)}</time></header>
+<div>${a.texte.split('\n').map((l) => `<p>${e(l)}</p>`).join('')}</div></li>`;
+export const carteAvis = (a) => `
+<li class="carte-avis"><span class="guillemet" aria-hidden="true">“</span><span class="etoiles" role="img" aria-label="${a.note} étoiles sur 5">${'★'.repeat(a.note)}<i>${'★'.repeat(5 - a.note)}</i></span>
+<p>${e(a.texte)}</p><footer><div><b>${e(a.nom)}</b><time datetime="${a.date}">${dateAvis(a.date)}</time><span class="verifie">Vérifié</span></div><small>À propos de ${/^Employé/.test(a.sujet) ? `l’employé ${e(a.sujet.replace(/^Employé\s*-\s*/, ''))}` : 'l’entreprise'}</small></footer></li>`;

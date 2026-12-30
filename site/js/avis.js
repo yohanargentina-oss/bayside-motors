@@ -1,4 +1,12 @@
-import { e } from '../gabarits/accueil.mjs';
+import { e, unAvis } from '../gabarits/accueil.mjs';
+import { elements, frais, pareils } from './frais.js';
+
+frais('avis.json').then((avis) => {
+  if (!Array.isArray(avis)) return;
+  const liste = document.querySelector('.liste-avis ul');
+  const apres = elements(avis.map(unAvis).join(''));
+  if (!pareils([...liste.children], apres)) liste.replaceChildren(...apres);
+});
 
 const { service } = window.BAYSIDE;
 const form = document.querySelector('.donner');

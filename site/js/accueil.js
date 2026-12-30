@@ -1,9 +1,27 @@
+import { blocs, carteAvis, promo } from '../gabarits/accueil.mjs';
+import { elements, frais, pareils } from './frais.js';
+
 // Une promo dont la date est passée disparaît d'elle-même, même si personne n'a touché au site.
-const promo = document.querySelector('.promo[data-fin]');
-if (promo) {
-  const aujourdhui = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
-  if (aujourdhui > promo.dataset.fin) promo.remove();
-}
+const aujourdhui = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+const enCours = (s) => !(s.dataset.fin && aujourdhui > s.dataset.fin);
+for (const s of document.querySelectorAll('.promo')) if (!enCours(s)) s.remove();
+
+const { base } = window.BAYSIDE;
+frais('accueil.json').then((c) => {
+  if (!c) return;
+  const avant = [...document.querySelectorAll('main > .promo, main > .bloc')];
+  const apres = elements(promo(c.promo, base) + blocs(c.blocs, base)).filter(enCours);
+  if (pareils(avant, apres)) return;
+  document.querySelector('.tapis').before(...apres);
+  for (const s of avant) s.remove();
+});
+frais('avis.json').then((avis) => {
+  const liste = document.querySelector('.tapis ul');
+  if (!Array.isArray(avis)) return;
+  const apres = elements(avis.slice(0, 10).map(carteAvis).join(''));
+  if (!pareils([...liste.children], apres)) liste.replaceChildren(...apres);
+});
+
 const video = document.querySelector('.entete video');
 if (video && matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
 // Les avis se glissent aussi à la souris, comme au doigt.
