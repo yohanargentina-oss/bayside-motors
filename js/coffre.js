@@ -1,5 +1,5 @@
-import { adresse, e } from '../gabarits/accueil.mjs?v=6b82e957';
-import { brancherCaisse, classe, confettis, hasard } from './caisse.js?v=6b82e957';
+import { adresse, e } from '../gabarits/accueil.mjs?v=1b456ced';
+import { brancherCaisse, classe, confettis, hasard } from './caisse.js?v=1b456ced';
 
 const { base, service } = window.BAYSIDE;
 const rouleau = document.querySelector('.rouleau');
@@ -26,7 +26,6 @@ const vider = () => { piste.getAnimations().forEach((a) => a.cancel()); piste.in
 function lancer() {
   vider();
   son.currentTime = 0;
-  son.loop = true;
   son.play().catch(() => {});
   if (!lots.length || calme) return;
   const cartes = Array.from({ length: TOUR }, () => hasard(lots));

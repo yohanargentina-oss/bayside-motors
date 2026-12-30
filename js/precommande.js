@@ -1,4 +1,4 @@
-import { e } from '../gabarits/accueil.mjs?v=6b82e957';
+import { e } from '../gabarits/accueil.mjs?v=1b456ced';
 
 const { service } = window.BAYSIDE;
 const racine = document.querySelector('.bvp');

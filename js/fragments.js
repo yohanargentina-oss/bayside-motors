@@ -1,5 +1,5 @@
 // Le jeu des fragments : ticket à gratter, collection, forge, échange et classement. Le service décide de tout, la page montre.
-import { adresse, e } from '../gabarits/accueil.mjs?v=6b82e957';
+import { adresse, e } from '../gabarits/accueil.mjs?v=1b456ced';
 
 const { base, service } = window.BAYSIDE;
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;

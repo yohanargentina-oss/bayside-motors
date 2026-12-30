@@ -1,14 +1,14 @@
 // La page de réglages : elle remplace Elementor pour l'accueil, et l'admin WordPress pour les jeux.
-import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=6b82e957';
-import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=6b82e957';
-import { MENU, MENU2 } from '../gabarits/menu.mjs?v=6b82e957';
-import { creerCoquille } from '../admin/coquille.js?v=6b82e957';
-import { creerMedias } from '../admin/medias.js?v=6b82e957';
-import { frais } from './frais.js?v=6b82e957';
-import { ongletBoutique } from './reglages-boutique.js?v=6b82e957';
-import { ongletEquipe } from './reglages-equipe.js?v=6b82e957';
-import { creerOngletFragments } from './reglages-fragments.js?v=6b82e957';
-import { creerOngletsJeux } from './reglages-jeux.js?v=6b82e957';
+import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=1b456ced';
+import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=1b456ced';
+import { MENU, MENU2 } from '../gabarits/menu.mjs?v=1b456ced';
+import { creerCoquille } from '../admin/coquille.js?v=1b456ced';
+import { creerMedias } from '../admin/medias.js?v=1b456ced';
+import { frais } from './frais.js?v=1b456ced';
+import { ongletBoutique } from './reglages-boutique.js?v=1b456ced';
+import { ongletEquipe } from './reglages-equipe.js?v=1b456ced';
+import { creerOngletFragments } from './reglages-fragments.js?v=1b456ced';
+import { creerOngletsJeux } from './reglages-jeux.js?v=1b456ced';
 
 const { base, service, style } = window.BAYSIDE;
 const zone = document.querySelector('#reglages');

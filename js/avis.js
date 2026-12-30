@@ -1,5 +1,5 @@
-import { e, unAvis } from '../gabarits/accueil.mjs?v=6b82e957';
-import { elements, frais, pareils } from './frais.js?v=6b82e957';
+import { e, unAvis } from '../gabarits/accueil.mjs?v=1b456ced';
+import { elements, frais, pareils } from './frais.js?v=1b456ced';
 
 frais('avis.json').then((avis) => {
   if (!Array.isArray(avis)) return;
