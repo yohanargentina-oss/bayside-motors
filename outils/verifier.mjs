@@ -39,7 +39,7 @@ const voiture = { cle: 'v1', nom: 'Weevil', nombre: 2, image: 'images/fragments/
 writeFileSync(join(donnees, 'fragments/reglages.json'), JSON.stringify({ vehicules: [voiture], specialUnSur: 0, exclusifsParJoueur: 0, videoForge: 'medias/fragments-forge.mp4', videoEchange: 'medias/fragments-echange.mp4' }));
 writeFileSync(join(donnees, 'fragments/jeu.json'), JSON.stringify({ suivant: { joueur: 1, code: 2, vendeur: 1, echange: 1, evenement: 1 }, codesParJour: 5, joueurs: {}, codes: { 1234: { id: 1, code: '1234', max: 1, reserve: [], vendeur: null, expire: null, libre: true, cree: '2026-12-01 12:00:00', usages: [] } }, vendeurs: [], demandes: {}, echanges: [], activite: {}, evenements: [] }));
 
-const env = { ...process.env, BASE: '/bayside-motors', SERVICE, SORTIE: join(TMP, 'dist') };
+const env = { ...process.env, BASE: '/bayside-motors', SITE: URL_SITE, SERVICE, SORTIE: join(TMP, 'dist') };
 const construire = () => execSync('node outils/construire.mjs', { cwd: RACINE, env });
 construire();
 const srv = spawn(process.execPath, ['serveur-node.mjs'], { cwd: join(RACINE, 'service'), stdio: 'pipe', windowsHide: true, env: { ...process.env, PORT: PS, ORIGINES: `http://127.0.0.1:${PW}`, DOSSIER_DONNEES: donnees, DOSSIER_SITE: copie, MOT_DE_PASSE_HACHE: await hacher(MDP), CLE_JETON: randomBytes(32).toString('hex'), GITHUB_JETON: '' } });
