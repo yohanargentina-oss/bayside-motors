@@ -1,6 +1,6 @@
-import { appliquer, carte, fiche, similaires, voisins } from '../gabarits/boutique.mjs?v=aae49d03';
-import { elements, frais, pareils } from './frais.js?v=aae49d03';
-import { prix } from '../gabarits/accueil.mjs?v=aae49d03';
+import { appliquer, carte, fiche, similaires, voisins } from '../gabarits/boutique.mjs?v=28fab4b4';
+import { elements, frais, pareils } from './frais.js?v=28fab4b4';
+import { prix } from '../gabarits/accueil.mjs?v=28fab4b4';
 
 const { base } = window.BAYSIDE;
 const principal = document.querySelector('main');

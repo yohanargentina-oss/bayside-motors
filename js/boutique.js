@@ -1,5 +1,5 @@
-import { PAR_PAGE, carte, cle, rang } from '../gabarits/boutique.mjs?v=aae49d03';
-import { elements, frais } from './frais.js?v=aae49d03';
+import { PAR_PAGE, carte, cle, rang } from '../gabarits/boutique.mjs?v=28fab4b4';
+import { elements, frais } from './frais.js?v=28fab4b4';
 
 const { base } = window.BAYSIDE;
 const liste = document.querySelector('.vehicules');

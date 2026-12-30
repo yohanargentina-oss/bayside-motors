@@ -1,4 +1,4 @@
-import { adresse, e } from '../gabarits/accueil.mjs?v=aae49d03';
+import { adresse, e } from '../gabarits/accueil.mjs?v=28fab4b4';
 
 const { base, service } = window.BAYSIDE;
 const zone = document.querySelector('#calendrier');

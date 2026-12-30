@@ -1,5 +1,5 @@
-import { adresse, e } from '../gabarits/accueil.mjs?v=aae49d03';
-import { brancherCaisse, classe, confettis, hasard } from './caisse.js?v=aae49d03';
+import { adresse, e } from '../gabarits/accueil.mjs?v=28fab4b4';
+import { brancherCaisse, classe, confettis, hasard } from './caisse.js?v=28fab4b4';
 
 const { base, service } = window.BAYSIDE;
 const rouleau = document.querySelector('.rouleau');

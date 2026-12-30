@@ -1,13 +1,13 @@
 // La page de réglages : elle remplace Elementor pour l'accueil, et l'admin WordPress pour les jeux.
-import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=aae49d03';
-import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=aae49d03';
-import { MENU, MENU2 } from '../gabarits/menu.mjs?v=aae49d03';
-import { creerCoquille } from '../admin/coquille.js?v=aae49d03';
-import { creerMedias } from '../admin/medias.js?v=aae49d03';
-import { frais } from './frais.js?v=aae49d03';
-import { ongletBoutique } from './reglages-boutique.js?v=aae49d03';
-import { creerOngletFragments } from './reglages-fragments.js?v=aae49d03';
-import { creerOngletsJeux } from './reglages-jeux.js?v=aae49d03';
+import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=28fab4b4';
+import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=28fab4b4';
+import { MENU, MENU2 } from '../gabarits/menu.mjs?v=28fab4b4';
+import { creerCoquille } from '../admin/coquille.js?v=28fab4b4';
+import { creerMedias } from '../admin/medias.js?v=28fab4b4';
+import { frais } from './frais.js?v=28fab4b4';
+import { ongletBoutique } from './reglages-boutique.js?v=28fab4b4';
+import { creerOngletFragments } from './reglages-fragments.js?v=28fab4b4';
+import { creerOngletsJeux } from './reglages-jeux.js?v=28fab4b4';
 
 const { base, service, style } = window.BAYSIDE;
 const zone = document.querySelector('#reglages');
@@ -97,7 +97,7 @@ async function ouvrir(demande, sansTrace) {
 }
 // Le bouton « page précédente » du navigateur revient à la page de réglages d'avant.
 addEventListener('popstate', () => {
-  if (!jeton || !zone.querySelector('.ad')) return;
+  if (!jeton || !zone.querySelector('.reg')) return;
   if (coquille.peutQuitter()) ouvrir(location.hash.slice(1), true);
   else history.pushState(null, '', `#${zone.querySelector('.panneau').dataset.page}`);
 });
