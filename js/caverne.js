@@ -1,5 +1,5 @@
-import { adresse, e } from '../gabarits/accueil.mjs';
-import { brancherCaisse, confettis } from './caisse.js';
+import { adresse, e } from '../gabarits/accueil.mjs?v=aae49d03';
+import { brancherCaisse, confettis } from './caisse.js?v=aae49d03';
 
 const { base, service } = window.BAYSIDE;
 const cadre = document.querySelector('.caverne-film');

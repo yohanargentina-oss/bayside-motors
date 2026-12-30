@@ -1,5 +1,5 @@
 // Sur chaque page : enlève du menu les liens décochés dans les réglages. Les pages, elles, restent ouvertes.
-import { frais } from './frais.js';
+import { frais } from './frais.js?v=aae49d03';
 
 const CLE = 'bayside_menu';
 function appliquer(menu) {
