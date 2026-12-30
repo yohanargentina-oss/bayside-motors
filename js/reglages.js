@@ -1,5 +1,6 @@
 // La page de réglages : elle remplace Elementor pour l'accueil, et l'admin WordPress pour les jeux.
 import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs';
+import { MENU, MENU2 } from '../gabarits/menu.mjs';
 import { creerOngletFragments } from './reglages-fragments.js';
 import { creerOngletsJeux } from './reglages-jeux.js';
 
@@ -71,7 +72,7 @@ function connexion(texte = '') {
 }
 
 const jeux = creerOngletsJeux({ api, champ, coche, photo, ordre, brancher, dire: (...a) => dire(...a), sale: () => sale(), e });
-const ONGLETS = { accueil: ['L’accueil', ongletAccueil], modules: ['Activer ou désactiver', ongletModules], coffre: ['Le coffre mystère', jeux.coffre], calendrier: ['Le calendrier', ongletCalendrier], caverne: ['La Caverne', jeux.caverne], ticket: ['Le ticket à gratter', jeux.ticket], precommande: ['La précommande VIP', jeux.precommande], fragments: ['Les Fragments', creerOngletFragments({ api, champ, coche, photo, ordre, brancher, dire: (...a) => dire(...a), sale: () => sale(), e, adresse, base })], avis: ['Les avis', ongletAvis] };
+const ONGLETS = { accueil: ['L’accueil', ongletAccueil], menu: ['Le menu', ongletMenu], modules: ['Activer ou désactiver', ongletModules], coffre: ['Le coffre mystère', jeux.coffre], calendrier: ['Le calendrier', ongletCalendrier], caverne: ['La Caverne', jeux.caverne], ticket: ['Le ticket à gratter', jeux.ticket], precommande: ['La précommande VIP', jeux.precommande], fragments: ['Les Fragments', creerOngletFragments({ api, champ, coche, photo, ordre, brancher, dire: (...a) => dire(...a), sale: () => sale(), e, adresse, base })], avis: ['Les avis', ongletAvis] };
 async function ouvrir(nom) {
   modifie(false);
   zone.innerHTML = `<nav class="onglets" aria-label="Réglages">${Object.entries(ONGLETS).map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === nom ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
@@ -222,6 +223,28 @@ async function ongletModules(panneau) {
       dire(`C’est fait. ${PARTIES.find((x) => x[0] === k)[1]} : ${modules[k] ? 'activé' : 'désactivé'}.`);
     } catch (err) { b.disabled = false; dire(err.message, true); }
   };
+}
+
+/* ---------- Le menu ---------- */
+async function ongletMenu(panneau) {
+  const { menu } = await api('GET', 'menu');
+  const pages = [...MENU, ...MENU2];
+  const etat = { montre: pages.map(([c]) => !menu.caches.includes(c)) };
+  const cases = (liste, debut) => liste.map(([, t], i) => coche(e(t[0].toUpperCase() + (t === t.toUpperCase() && t.length > 3 ? t.slice(1).toLowerCase() : t.slice(1))), `montre.${debut + i}`, etat.montre[debut + i])).join('');
+  const dessiner = () => {
+    panneau.innerHTML = `<div class="formulaire large"><section><h2>Le menu du site</h2>
+      <p>Décochez une page pour l’enlever du menu, puis appuyez sur Enregistrer. La page reste ouverte : une personne qui a son adresse peut toujours y aller. Pour fermer une page à tout le monde, allez dans « Activer ou désactiver ».</p>
+      <fieldset><legend>En haut du site</legend>${cases(MENU, 0)}</fieldset>
+      <fieldset><legend>En bas du site</legend>${cases(MENU2, MENU.length)}</fieldset></section></div>`;
+  };
+  dessiner();
+  brancher(panneau, etat, {
+    dessiner,
+    async enregistrer() {
+      await api('PUT', 'menu', { caches: pages.filter((_, i) => !etat.montre[i]).map(([c]) => c) });
+      return 'C’est enregistré. Le menu change sur le site dans cinq minutes environ.';
+    },
+  });
 }
 
 /* ---------- Les avis ---------- */
