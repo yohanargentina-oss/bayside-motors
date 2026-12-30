@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /bayside-motors/reglages/
+Sitemap: https://yohanargentina-oss.github.io/bayside-motors/sitemap.xml
