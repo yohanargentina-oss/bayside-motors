@@ -1,0 +1,37 @@
+{
+  "promo": {
+    "actif": true,
+    "titre": "Promo de la semaine",
+    "jusquau": "",
+    "vehicules": [
+      {
+        "nom": "Bifta",
+        "image": "images/pages/accueil/biftge-1280.webp",
+        "prix": 260000,
+        "ancienPrix": 300000,
+        "lien": "produit/bifta/"
+      },
+      {
+        "nom": "Moto neige",
+        "image": "images/pages/accueil/mv2-1280.webp",
+        "prix": 140000,
+        "lien": ""
+      }
+    ]
+  },
+  "blocs": [
+    {
+      "id": "coffre",
+      "actif": true,
+      "titre": "Ouvrez un coffre mystère",
+      "texte": "Achetez un code au garage pour 100 000 $, puis ouvrez votre coffre ici. Vous repartez avec un véhicule de la concession ou un lot de kits, et peut-être avec la Weevil Custom.",
+      "image": "images/pages/caisse/image-2025-12-04-075441139-1280.webp",
+      "imageAlt": "Le coffre mystère Bayside Motors",
+      "cote": "droite",
+      "bouton": {
+        "texte": "Ouvrir mon coffre",
+        "lien": "caisse/"
+      }
+    }
+  ]
+}
