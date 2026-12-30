@@ -1,7 +1,7 @@
 // La page « Produits » des réglages : la liste, puis la fiche d'un produit, disposées comme dans WooCommerce.
 // Même fichier dans les deux sites (outils/partager.mjs).
-import { adresse, e, prix } from '../gabarits/accueil.mjs?v=28fab4b4';
-import { ORDRE, appliquer, petite, rang } from '../gabarits/boutique.mjs?v=28fab4b4';
+import { adresse, e, prix } from '../gabarits/accueil.mjs?v=6b82e957';
+import { ORDRE, appliquer, petite, rang } from '../gabarits/boutique.mjs?v=6b82e957';
 
 const PAR_VUE = 40;
 const PHOTOS_MAX = 6;

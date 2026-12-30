@@ -1,5 +1,5 @@
 // Sur chaque page : cache les liens et ferme les pages de ce qui est désactivé dans les réglages.
-import { frais } from './frais.js?v=28fab4b4';
+import { frais } from './frais.js?v=6b82e957';
 
 const { service } = window.BAYSIDE;
 const CLE = 'bayside_modules';
