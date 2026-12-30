@@ -73,14 +73,14 @@ try {
   mkdirSync(CAPTURES, { recursive: true });
 
   // Dans les réglages : aller à une page par le menu (replié au téléphone), et mettre une image par la fenêtre de choix.
-  const allerA = async (q, cle) => { if (await q.locator('.ad-burger').isVisible()) await q.click('.ad-burger'); await q.click(`.ad-menu [data-onglet=${cle}]`); await q.waitForSelector(`.panneau[data-page=${cle}] :not(.attente)`); };
+  const allerA = async (q, cle) => { if (await q.locator('.reg-burger').isVisible()) await q.click('.reg-burger'); await q.click(`.reg-menu [data-onglet=${cle}]`); await q.waitForSelector(`.panneau[data-page=${cle}] :not(.attente)`); };
   const prendre = async (bouton, choisir) => { await p.click(bouton); await p.waitForSelector('.med-fenetre .med-grille li'); await choisir('.med-fenetre'); await p.waitForSelector('.med-fenetre [data-fin=oui]:enabled'); await p.click('.med-fenetre [data-fin=oui]'); await p.waitForSelector('.med-fenetre', { state: 'detached' }); };
   const envoyer = (bouton, fichier) => prendre(bouton, (f) => p.setInputFiles(`${f} [data-med=envoyer]`, fichier));
   // Chaque page des réglages, à deux tailles : rien ne déborde, aucune image morte, les boutons se touchent du doigt.
   const chaquePage = async () => {
     for (const [l, h] of [[390, 844], [1366, 768]]) {
       await p.setViewportSize({ width: l, height: h }); await p.waitForTimeout(300);
-      for (const cle of await p.locator('.ad-menu [data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet))) {
+      for (const cle of await p.locator('.reg-menu [data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet))) {
         await allerA(p, cle); await p.waitForTimeout(700);
         const m = await p.evaluate(() => {
           const vu = (x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
@@ -190,9 +190,11 @@ try {
   await p.waitForFunction(() => document.querySelector('.connexion .message').textContent);
   dire(/faux/.test(await p.textContent('.connexion .message')), 'réglages, mauvais mot de passe refusé');
   await p.fill('[name=mdp]', MDP); await p.click('.connexion button');
-  await p.waitForSelector('.ad-bord .ad-tuiles');
+  await p.waitForSelector('.reg-bord .reg-tuiles');
+  const nomsDePub = await p.evaluate(() => [...document.querySelectorAll('#reglages *')].flatMap((x) => [x.id, ...x.classList]).filter((n) => /^(ads?|advert\w*|adsense|banner|sponsor\w*)([-_]|$)/i.test(n)));
+  dire(!nomsDePub.length, `réglages, aucun nom qu'un bloqueur de publicité cache ${nomsDePub.join(' ')}`);
   dire(/À faire/.test(await p.textContent('.panneau')) && await p.locator('.entete, .pied').count() === 0, 'réglages, on arrive sur le tableau de bord');
-  await p.click('.ad-tuiles [data-aller=accueil]'); await p.waitForSelector('[data-cle="promo.titre"]');
+  await p.click('.reg-tuiles [data-aller=accueil]'); await p.waitForSelector('[data-cle="promo.titre"]');
   await p.reload(); await p.waitForSelector('[data-cle="promo.titre"]'); dire(true, 'réglages, la page ouverte revient après un rechargement');
   await p.fill('[data-cle="promo.titre"]', 'Promo du Nouvel An <b>');
   await p.fill('[data-cle="promo.jusquau"]', '2027-01-07');
