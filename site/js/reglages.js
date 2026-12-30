@@ -68,7 +68,7 @@ function connexion(texte = '') {
   });
 }
 
-const ONGLETS = { accueil: ['L’accueil', ongletAccueil], coffre: ['Le coffre mystère', ongletCoffre], calendrier: ['Le calendrier', ongletCalendrier] };
+const ONGLETS = { accueil: ['L’accueil', ongletAccueil], coffre: ['Le coffre mystère', ongletCoffre], calendrier: ['Le calendrier', ongletCalendrier], avis: ['Les avis', ongletAvis] };
 async function ouvrir(nom) {
   modifie(false);
   zone.innerHTML = `<nav class="onglets" aria-label="Réglages">${Object.entries(ONGLETS).map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === nom ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
@@ -218,6 +218,37 @@ async function ongletCoffre(panneau) {
       await api('PUT', 'coffre', { ...envoi, codes: lignes });
       return `C’est enregistré : ${new Set(lignes).size} codes peuvent ouvrir le coffre.`;
     },
+  });
+}
+
+/* ---------- Les avis ---------- */
+async function ongletAvis(panneau) {
+  const { reglages: etat, attente, publies } = await api('GET', 'avis');
+  const montrer = (a, boutons) => `<li class="avis"><header><b>${e(a.nom)}</b><span class="etoiles">${'★'.repeat(a.note)}${'☆'.repeat(5 - a.note)}</span><span>${e(a.sujet)}</span><time>${e(a.date)}</time></header><p>${e(a.texte)}</p><div class="ordre">${boutons}</div></li>`;
+  function dessiner() {
+    panneau.innerHTML = `<div class="formulaire large">
+    <section><h2>Avis à valider</h2><ul>${attente.map((a) => montrer(a, `<button type="button" data-agir="publier" data-id="${e(a.id)}">Publier</button><button type="button" data-agir="refuser" data-id="${e(a.id)}">Refuser</button>`)).join('') || '<li>Aucun avis n’attend votre réponse.</li>'}</ul></section>
+    <section><h2>Comment ça marche</h2>${coche('Lire chaque avis avant qu’il s’affiche sur le site', 'moderation', etat.moderation)}
+      ${champ('Les employés qu’un client peut noter, un nom par ligne', 'employes', etat.employes, { type: 'long', aide: 'Si la liste est vide, les clients notent seulement l’entreprise.' })}
+      ${champ('D’autres mots à refuser, un par ligne', 'motsInterdits', etat.motsInterdits, { type: 'long', aide: 'Les insultes courantes sont déjà refusées.' })}
+      ${champ('Adresse du webhook Discord', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque nouvel avis est annoncé dans ce salon. Gardez cette adresse pour vous.' })}</section>
+    <section><details class="question"><summary>Les ${publies.length} avis publiés</summary><ul>${publies.map((a, i) => montrer(a, `<button type="button" data-agir="enlever" data-i="${i}">Retirer du site</button>`)).join('')}</ul></details></section></div>`;
+  }
+  dessiner();
+  brancher(panneau, etat, {
+    dessiner,
+    async agir(geste, b) {
+      const a = geste === 'enlever' ? publies[b.dataset.i] : attente.find((x) => x.id === b.dataset.id);
+      if (geste !== 'publier' && !confirm(`${geste === 'enlever' ? 'Retirer du site' : 'Refuser'} l’avis de ${a.nom} ? Il sera effacé.`)) return;
+      b.disabled = true;
+      try {
+        const r = geste === 'enlever' ? await api('POST', 'avis/retirer', a) : await api('POST', 'avis/decider', { id: a.id, publier: geste === 'publier' });
+        if (geste === 'enlever') publies.splice(publies.indexOf(a), 1);
+        else { attente.splice(attente.indexOf(a), 1); if (geste === 'publier') { const { id, ...avis } = a; publies.unshift(avis); } }
+        dessiner(); dire(r.message);
+      } catch (err) { b.disabled = false; dire(err.message, true); }
+    },
+    async enregistrer() { await api('PUT', 'avis', etat); return 'C’est enregistré. Les réglages des avis sont à jour.'; },
   });
 }
 

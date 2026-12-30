@@ -4,7 +4,7 @@
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export const prix = (n) => (n > 0 ? `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')}\u00a0$` : 'Prix sur demande');
+export const prix = (n) => (n > 0 ? `$${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}` : '');
 
 const externe = (lien) => /^https?:\/\//i.test(lien);
 
@@ -22,7 +22,7 @@ export function image(src, { base, alt = '', tailles = '100vw', classe = '', l, 
   const source = String(src ?? '');
   if (!source) return '';
   const url = source.startsWith('blob:') || source.startsWith('data:image/') ? source : adresse(source, base);
-  const jeu = /-1280\.webp$/.test(url)
+  const jeu = tailles && /-1280\.webp$/.test(url)
     ? ` srcset="${e(url.replace('-1280.webp', '-480.webp'))} 480w, ${e(url)} 1280w" sizes="${e(tailles)}"` : '';
   const dims = l && h ? ` width="${l}" height="${h}"` : '';
   return `<img src="${e(url)}"${jeu}${dims} alt="${e(alt)}"${classe ? ` class="${classe}"` : ''}${tot ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
@@ -44,19 +44,18 @@ export function promo(p, base) {
     const lien = adresse(v.lien, base);
     const remise = v.ancienPrix > v.prix && v.prix > 0;
     const corps = `
-        ${image(v.image, { base, alt: v.nom, tailles: '(max-width: 800px) 100vw, 700px', tot: i === 0 })}
-        <div class="promo-texte">
+        <div class="cadre-image">${image(v.image, { base, alt: v.nom, tailles: '', tot: i === 0 })}</div>
+        <div class="cadre-texte">
           <h3>${e(v.nom)}</h3>
-          <p class="promo-prix">${remise ? `<s><span class="vh">Ancien prix : </span>${prix(v.ancienPrix)}</s> ` : ''}<strong>${prix(v.prix)}</strong></p>
-          ${remise ? `<p class="promo-gain">Vous économisez ${prix(v.ancienPrix - v.prix)}</p>` : ''}
+          <p class="promo-prix">${remise ? `<s><span class="vh">Ancien prix : </span>${prix(v.ancienPrix)}</s>` : ''}<strong>${prix(v.prix)}</strong></p>
         </div>`;
-    return lien ? `<a class="promo-carte" href="${e(lien)}">${corps}</a>` : `<div class="promo-carte">${corps}</div>`;
+    return lien ? `<a class="cadre-blanc" href="${e(lien)}">${corps}</a>` : `<div class="cadre-blanc">${corps}</div>`;
   }).join('');
   return `
   <section class="promo" id="promo" ${/^\d{4}-\d{2}-\d{2}$/.test(p.jusquau || '') ? `data-fin="${p.jusquau}"` : ''}>
-    <div class="cadre">
-      <header class="promo-tete"><h2>${e(p.titre || 'Promo de la semaine')}</h2>${fin ? `<p>Jusqu’au ${fin}</p>` : ''}</header>
-      <div class="promo-grille n${Math.min(vehicules.length, 4)}">${cartes}</div>
+    <div class="boite">
+      <h2 class="gros">${e(p.titre || 'Promo du moment')}</h2>${fin ? `<p class="promo-fin">Jusqu’au ${fin}</p>` : ''}
+      ${cartes}
     </div>
   </section>`;
 }
@@ -65,14 +64,12 @@ export function blocs(liste, base) {
   return (liste || []).filter((b) => b.actif && (b.titre || b.texte || b.image)).map((b) => {
     const lien = adresse(b.bouton?.lien, base);
     return `
-  <section class="bloc ${b.cote === 'droite' ? 'image-droite' : ''} ${b.image ? '' : 'sans-image'}">
-    <div class="cadre">
-      ${b.image ? `<figure>${image(b.image, { base, alt: b.imageAlt || b.titre, tailles: '(max-width: 800px) 100vw, 620px' })}</figure>` : ''}
-      <div class="bloc-texte">
+  <section class="bloc"><div class="boite"><div class="cadre-blanc ${b.cote === 'droite' ? 'image-droite' : ''} ${b.image ? '' : 'sans-image'}">
+      ${b.image ? `<div class="cadre-image">${image(b.image, { base, alt: b.imageAlt || b.titre, tailles: '' })}</div>` : ''}
+      <div class="cadre-texte">
         ${b.titre ? `<h2>${e(b.titre)}</h2>` : ''}${paragraphes(b.texte)}
         ${lien && b.bouton.texte ? `<a class="bouton" href="${e(lien)}"${externe(lien) ? ' rel="noopener" target="_blank"' : ''}>${e(b.bouton.texte)}</a>` : ''}
       </div>
-    </div>
-  </section>`;
+  </div></div></section>`;
   }).join('');
 }

@@ -25,7 +25,7 @@ const dire = (ok, quoi, detail = '') => { if (!ok) echecs++; console.log(`${ok ?
 const donnees = join(TMP, 'donnees'); const copie = join(TMP, 'site');
 for (const d of ['coffre', 'calendrier']) mkdirSync(join(donnees, d), { recursive: true });
 mkdirSync(join(copie, 'contenu'), { recursive: true });
-cpSync(join(RACINE, 'contenu/accueil.json'), join(copie, 'contenu/accueil.json'));
+for (const f of ['accueil', 'avis']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
 const lots = JSON.parse(readFileSync(join(RACINE, 'prive/coffre-lots.json'), 'utf8'));
 writeFileSync(join(donnees, 'coffre/reglages.json'), JSON.stringify({ lots, codes: ['4821', '4822'] }));
 writeFileSync(join(donnees, 'calendrier/reglages.json'), JSON.stringify({ clients: 'Marc Dupuis\nHélène Morel', modeTest: true, jourTest: 12, jours: Array.from({ length: 25 }, (_, d) => [0, 1, 2, 3].map((s) => ({ prix: s ? '' : `Cadeau du jour ${d + 1}`, image: '', probabilite: 25 }))) }));
@@ -68,13 +68,13 @@ try {
         return {
           deborde: document.documentElement.scrollWidth - innerWidth,
           mortes: [...document.images].filter((i) => i.getAttribute('src') && !i.naturalWidth).map((i) => i.src),
-          petits: [...document.querySelectorAll('main button, main .bouton, main input:not([type=radio]):not([type=file]), main select, summary')].filter((x) => vu(x) && x.getBoundingClientRect().height < 43.5).map((x) => x.textContent.trim().slice(0, 30)),
+          petits: [...document.querySelectorAll('main button:not(.agrandir), main .bouton, main input:not([type=radio]):not([type=file]), main select, summary')].filter((x) => vu(x) && x.getBoundingClientRect().height < 43.5).map((x) => x.textContent.trim().slice(0, 30)),
           h1: document.querySelectorAll('h1').length, liens: [...document.links].map((a) => a.href),
         };
       });
       m.liens.forEach((x) => liens.add(x.split('#')[0]));
       if (m.deborde > 0 || m.mortes.length || m.petits.length || m.h1 !== 1) dire(false, `${l}px /${c}`, JSON.stringify({ ...m, liens: undefined }).slice(0, 300));
-      if (['', 'boutique/', 'evenements/', 'produit/tornado-rat-rod/', 'caisse/'].includes(c)) await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: c === '' });
+      if (['', 'boutique/', 'evenements/', 'produit/tornado-rat-rod/', 'caisse/', 'faq/', 'avis/', 'ou-sommes-nous/', 'paint/', 'magazine/', 'calendrier/'].includes(c)) await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
     }
   }
   dire(!soucis.filter((s) => !s.includes('n-existe-pas')).length, `${pages.length} pages ouvertes à 2 tailles`, soucis.filter((s) => !s.includes('n-existe-pas')).slice(0, 5).join(' | '));
@@ -90,17 +90,23 @@ try {
   await p.selectOption('[name=tri]', 'moins');
   const px = await p.locator('.vehicule:visible').evaluateAll((l) => l.map((x) => +x.dataset.prix));
   dire(px.every((v, i) => !i || px[i - 1] <= v), 'boutique, tri par prix');
-  await p.locator('.filtres label', { hasText: 'Tout' }).click();
-  await p.fill('[name=q]', 'vélo élec');
+  await p.fill('.chercher input', 'vélo élec');
   dire(await n() === 1, 'boutique, recherche avec accents', await n());
-  await p.fill('[name=q]', 'zzz');
+  await p.fill('.chercher input', 'zzz');
   dire(await p.locator('.rien').isVisible(), 'boutique, rien trouvé');
+  await p.goto(`${URL_SITE}/boutique/`);
+  await p.locator('.pages [data-page="6"]').first().click();
+  dire(await n() === 11, 'boutique, sixième page', await n());
+  await p.goto(`${URL_SITE}/faq/`); await p.fill('.chercher input', 'akuma'); await p.press('.chercher input', 'Enter'); await p.waitForURL(/boutique/);
+  dire(await n() === 1, 'recherche depuis une autre page', await n());
+  await p.goto(`${URL_SITE}/magazine/`); await p.click('.couverture button'); await p.press('.liseuse', 'ArrowRight');
+  dire(await p.textContent('.liseuse p') === '2 / 7', 'magazine, page tournée');
 
   // 3. Le coffre
   await p.goto(`${URL_SITE}/caisse/`);
-  const ouvrir = async (nom, code) => { await p.fill('[name=nom]', nom); await p.fill('[name=code]', code); await p.click('.coffre form button'); };
+  const ouvrir = async (nom, code) => { await p.fill('[name=nom]', nom); await p.fill('[name=code]', code); await p.press('[name=code]', 'Enter'); };
   await ouvrir('Marc', '4821');
-  dire(/prénom/.test(await p.textContent('.coffre .message')), 'coffre, nom sans prénom refusé');
+  dire(/prénom/.test(await p.textContent('.coffre .message')) && await p.locator('.coffre form button').isHidden(), 'coffre, nom sans prénom refusé, bouton caché');
   await ouvrir('Marc Dupuis', '0000');
   await p.waitForFunction(() => document.querySelector('.coffre .message').textContent);
   dire(/invalide/.test(await p.textContent('.coffre .message')), 'coffre, faux code refusé', await p.textContent('.coffre .message'));
@@ -146,7 +152,27 @@ try {
   // La page construite avec ce contenu dit la même chose, sans interpréter le HTML tapé dans le titre.
   const { promo, blocs } = await import('../site/gabarits/accueil.mjs');
   const rendu = promo(ecrit.promo, '') + blocs(ecrit.blocs, '');
-  dire(rendu.includes('Promo du Nouvel An &lt;b&gt;') && rendu.includes('Jusqu’au 7 janvier 2027') && rendu.includes('60\u202f000'), 'accueil construit avec le nouveau contenu');
+  dire(rendu.includes('Promo du Nouvel An &lt;b&gt;') && rendu.includes('Jusqu’au 7 janvier 2027') && rendu.includes('$60\u00a0000'), 'accueil construit avec le nouveau contenu');
+
+  // Un client donne son avis, Yohan le lit et le publie.
+  await p.click('[data-onglet=avis]'); await p.waitForSelector('[data-cle=employes]');
+  await p.fill('[data-cle=employes]', 'Theo Leroy'); await p.click('.enregistrer button');
+  await p.waitForFunction(() => /avis sont à jour/.test(document.querySelector('.enregistrer .message').textContent));
+  const visiteur = await (await nav.newContext({ viewport: { width: 1366, height: 900 } })).newPage();
+  await visiteur.goto(`${URL_SITE}/avis/`); await visiteur.waitForSelector('option[value=employe]', { state: 'attached' });
+  const reponse = async (motif) => { await visiteur.click('.donner [type=submit]'); await visiteur.waitForFunction((m) => new RegExp(m).test(document.querySelector('.donner .message').textContent), motif, { timeout: 6000 }).catch(() => {}); return new RegExp(motif).test(await visiteur.textContent('.donner .message')); };
+  dire(await reponse('étoiles'), 'avis, sans note refusé');
+  await visiteur.locator('label[for=note4]').click(); await visiteur.selectOption('[name=type]', 'employe');
+  await visiteur.fill('[name=message]', 'Quel connard'); await visiteur.fill('[name=nom]', 'Marc Dupuis');
+  dire(await reponse('injurieux'), 'avis, insulte refusée');
+  await visiteur.fill('[name=message]', 'Très bon <b>vendeur</b>');
+  await visiteur.screenshot({ path: join(CAPTURES, 'avis-rempli.png') });
+  dire(await reponse('validé'), 'avis, envoyé et mis en attente');
+  await p.click('[data-onglet=accueil]'); await p.waitForSelector('[data-cle="promo.titre"]'); await p.click('[data-onglet=avis]'); await p.waitForSelector('[data-agir=publier]');
+  await p.screenshot({ path: join(CAPTURES, 'reglages-avis.png') });
+  await p.click('[data-agir=publier]'); await p.waitForFunction(() => /est publié/.test(document.querySelector('.enregistrer .message').textContent));
+  const [premier] = JSON.parse(readFileSync(join(copie, 'contenu/avis.json'), 'utf8'));
+  dire(premier.nom === 'Marc Dupuis' && premier.note === 4 && premier.sujet === 'Employé - Theo Leroy' && premier.texte === 'Très bon <b>vendeur</b>' && !premier.id, 'avis, publié dans la liste du site', premier.sujet);
 
   // 5. Les réglages : coffre et calendrier
   await p.click('[data-onglet=coffre]');

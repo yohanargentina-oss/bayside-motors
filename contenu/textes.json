@@ -1,29 +1,31 @@
 {
   "accueil": {
-    "avis": [
-      "Ryan Sceese",
-      "LIYAH RINA",
-      "murphy johnson"
-    ],
-    "intro": "Motos, buggys, hotrods, quads, karts et vélos : nous choisissons chaque véhicule avec soin, pour les passionnés comme pour les professionnels.",
+    "devise": "Performance. Esthétique. Fiabilité",
+    "intro": "Chez Bayside, nous sommes bien plus qu’un simple vendeur de véhicules.<br>Nous vous proposons une gamme complète de motos, buggys, hotrods, quads, karts et vélos, sélectionnés avec soin pour répondre aux attentes des passionnés comme des professionnels.",
+    "expertise": "Notre expertise va plus loin :",
     "services": [
       [
-        "La customisation",
-        "Nous changeons la peinture et les performances de votre véhicule pour qu’il ne ressemble à aucun autre."
+        "moto",
+        "Customisation",
+        "Donnez à votre véhicule une identité unique, de la peinture aux performances."
       ],
       [
-        "Les kits de réparation",
-        "Gardez-en un avec vous pour remettre votre véhicule en état."
+        "outils",
+        "Kits de réparation",
+        "pour garder votre machine en parfait état."
       ],
       [
-        "Les chiffons",
-        "Ils rendent à la carrosserie son éclat après une sortie."
+        "sourire",
+        "Chiffons",
+        "pour un look toujours impeccable."
       ],
       [
-        "Les contrats de vente",
-        "Si vous vendez votre véhicule à quelqu’un, le contrat protège les deux personnes."
+        "contrat",
+        "Contrats de vente",
+        "Simples, clairs et sécurisés."
       ]
     ],
+    "titreMarques": "Nos Marques",
     "marques": [
       [
         "Vapid",
@@ -59,117 +61,122 @@
       ]
     ]
   },
-  "rayons": {
-    "Motos Sport": "ruffian",
-    "Motos Biker": "innovation",
-    "Buggys": "ratel",
-    "HotRods": "hustler",
-    "Vélos": "scorcher",
-    "Motos Off-Road": "enduro",
-    "Vintage": "tornado",
-    "Scooters": "faggio-mod"
-  },
   "faq": {
-    "avertissement": "Quand le vendeur vous remet les clés et la facture, vous devez être seul devant le comptoir, face à lui. Merci de votre compréhension.",
+    "titre": "Questions Fréquemment Posées",
+    "avertissement": "🛑 Pour la remise des clés du véhicule et l’envoi de la facture, vous devez impérativement être seul(e) devant le comptoir, face au vendeur. Merci de votre compréhension.",
     "questions": [
       [
         "Le permis est-il obligatoire pour acheter un véhicule ?",
-        "Oui. Vous devez avoir le permis qui correspond au type de véhicule que vous voulez acheter."
+        "Oui, il est impératif de posséder le permis correspondant au type de véhicule que vous souhaitez acquérir."
       ],
       [
         "Quel est le véhicule le plus rapide ?",
-        "La moto électrique Powersurge est la plus rapide du catalogue. Parmi les moteurs thermiques, c’est la Shinobi. Et si vous voulez une moto à deux places, prenez la Hakuchou Drag."
+        "La moto électrique Powersurge est actuellement la plus rapide du catalogue. Si vous préférez les moteurs thermiques, la Shinobi est la plus performante. Et pour une moto deux places, la plus rapide reste la Hakuchou Drag."
       ],
       [
         "Quel est le véhicule le moins cher ?",
-        "C’est l’Enduro, une moto tout-terrain à deux places, à 35 000 $."
+        "Il s’agit de la Enduro, une moto tout-terrain deux places, proposée à 35 000$ seulement."
       ],
       [
         "Puis-je payer en espèces ?",
-        "Non, pas pour acheter un véhicule. En revanche, vous pouvez payer la customisation en espèces."
+        "Non, les achats de véhicules ne peuvent pas être réglés en espèces. En revanche, les paiements en espèces sont acceptés pour les customs."
       ],
       [
-        "Je voudrais travailler chez vous, est-ce possible ?",
-        "Oui. Ouvrez un ticket sur l’intranet, ou parlez au patron s’il est au garage."
+        "Je souhaite être recruté, est-ce possible ?",
+        "Nous vous invitons à ouvrir un ticket sur l’intranet ou à vous adresser directement au patron, s’il est présent sur place."
       ],
       [
         "Vendez-vous autre chose que des motos ?",
-        "Oui : des buggys, des karts, des quads, des vélos et des véhicules à trois roues, mais aussi des kits de réparation, des chiffons et des contrats de vente."
+        "Oui, Bayside Motors propose également des buggys, karts, quads, vélos, véhicules trois roues, ainsi que des kits de réparation, chiffons et contrats de vente."
       ],
       [
-        "Reprenez-vous les véhicules d’occasion ?",
-        "Oui. Un membre de la direction peut vous racheter votre véhicule, à un prix plus bas que son prix d’achat."
+        "Faites-vous de la reprise de véhicules d’occasion ?",
+        "Oui, des membres de la direction peuvent vous racheter un véhicule d’occasion, à un prix inférieur à celui de l’achat initial."
       ],
       [
-        "Est-ce que vous remboursez ?",
-        "Non. Nous ne remboursons pas un véhicule acheté, ni une customisation dont le devis a été payé."
+        "Effectuez-vous des remboursements ?",
+        "Non, aucun remboursement ne sera effectué après l’achat d’un véhicule ou une fois le paiement d’un devis de custom validé."
       ]
     ]
   },
   "evenements": [
     {
-      "id": "weevil",
-      "actif": true,
-      "titre": "La Weevil Custom, en édition ultra limitée",
+      "titre": "ÉDITION ULTRA LIMITÉE – WEEVIL CUSTOM",
       "image": "images/pages/evenements/44f28fca-79fd-49c8-833f-927c7401edb5-copy-1280.webp",
       "imageAlt": "La Weevil Custom noire, garée dans un hall",
-      "cote": "gauche",
-      "texte": "La Weevil Custom ne s’achète pas : elle se gagne. Elle est cachée dans l’un de nos coffres mystères, et vous ne la trouverez nulle part ailleurs.\nÀ la dernière enchère, elle est partie à plus de 30 millions.",
-      "bouton": {
-        "texte": "Ouvrir un coffre mystère",
-        "lien": "caisse/"
-      }
+      "paragraphes": [
+        "<strong>La Weevil Custom</strong> n’est pas un simple véhicule. C’est une pièce rare, taillée pour ceux qui veulent marquer les esprits.",
+        "Disponible <strong>exclusivement chez Bayside Motors</strong>, cette merveille mécanique est cachée dans <strong>l’un de nos coffres mystères</strong>. Un design unique, une finition léchée, une présence qui impose – la Weevil Custom ne roule pas, elle défile.",
+        "Ce n’est pas un achat. C’est un coup de poker. Une chance de tomber sur <strong>l’un des modèles les plus rares de la ville, </strong>vendu à plus de <strong>30 millions</strong> lors de la dernière enchère.",
+        "Tu veux du prestige, du vrai ?<br><strong>Essaie ton sort. Ouvre le bon coffre.</strong>",
+        "<br>La légende t’attend."
+      ]
     },
     {
-      "id": "hotknife",
-      "actif": true,
-      "titre": "La Hotknife, notre nouvelle édition limitée",
+      "titre": "HOTKNIFE – LIMITED EDITION",
       "image": "images/pages/evenements/image-2025-11-17-232105020-1280.webp",
       "imageAlt": "La Hotknife noire devant une maison",
-      "cote": "droite",
-      "texte": "Après la Slamvan Custom, le Blazer Hot Rod, le Rat Loader et la Weevil Custom, nous devenons le fournisseur officiel d’un autre hotrod de légende : la Hotknife.\nChaque exemplaire est une voiture de collection, restaurée dans notre atelier.",
-      "bouton": {
-        "texte": "Voir la Hotknife",
-        "lien": "produit/hotknife-limited/"
-      }
+      "paragraphes": [
+        "Chez <strong>Bayside Motors</strong>, nous ne faisons pas que vendre des motos.",
+        "<strong>Nous cultivons une passion pour les mécaniques d’exception</strong>, dont <strong>notre collection de vehicules Hotrods</strong>.",
+        "Après l’iconique <em>Slamvan custom</em>, notre charismatique <em>Blazer Hot Rod</em>, le surprenant Rat Loader, et la légendaire <em>Weevil Custom</em>.",
+        "C’est avec une immense fierté que nous annonçons devenir le <strong>fournisseur officiel d’un autre vehicule Hotrod de légende : la <em>Hotknife</em></strong>.",
+        "<em>Ce Hotrod de collection, que le Bayside s’occupe de restaurer, incarne l’élégance brute et le style intemporel, pour celles et ceux qui n’ont pas besoin de suivre la tendance — parce qu’ils sont la tendance.</em>",
+        "<strong>Ce n’est pas un simple véhicule.</strong> Présence magnétique. Charme ravageur. C’est une pièce de collection. Un symbole. Un privilège réservé aux vrais amateurs, aux collectionneurs avertis… ou aux audacieux qui veulent entrer dans la légende.",
+        "<strong>La Hotknife est notre nouvelle édition limitée. </strong>"
+      ]
     },
     {
-      "id": "coffres",
-      "actif": true,
-      "titre": "Les coffres mystères sont arrivés",
+      "titre": "Les Coffres Mystères sont arrivés !",
       "image": "images/pages/evenements/les-coffres-flyer-1280.webp",
       "imageAlt": "Affiche des coffres mystères",
-      "cote": "gauche",
-      "texte": "Pour 100 000 $, vous recevez un code qui ouvre un coffre. À l’intérieur, il y a un véhicule de la concession ou un lot de kits, et parfois un modèle très rare.\nLe nombre de codes est limité chaque jour. Pour en acheter un, passez au garage quand le PDG, Yohan Schneider, est là.",
-      "bouton": {
-        "texte": "Ouvrir un coffre mystère",
-        "lien": "caisse/"
-      }
+      "paragraphes": [
+        "Une chance unique de remporter un <strong>véhicule extrêmement rare</strong> est maintenant disponible!",
+        "<strong>Chaque ticket est a 100,000$ , et contient un véhicule du concessionnaire moto ou un lot de kits! </strong>",
+        "Et peut-être… <strong>un véhicule de rêve</strong> sous le drap.",
+        "<strong>Attention</strong>, les tickets sont en <strong>quantité limitée</strong> par jour!",
+        "Ne manque pas ta chance. <strong>Passe chez ton concessionnaire moto</strong>, achète ton ticket avec le code d’ouverture au<strong> PDG Yohan Schneider</strong>",
+        "et tente de découvrir ce qui se cache dans ton <strong>coffre mystère</strong> !",
+        "<em>Dépêche-toi, les tickets partent vite !</em>"
+      ]
     }
   ],
   "plan": {
     "image": "images/pages/ou-sommes-nous/imageddd-1280.webp",
+    "titre": "<strong>Où nous trouver ?</strong><br>Le garage Bayside Motors est situé au cœur de Paleto Bay, à quelques pas de la route principale.<br>Facilement accessible, notre atelier accueille tous les passionnés de mécanique, qu’ils viennent pour acheter, entretenir ou personnaliser leur véhicule.",
+    "adresse": "<strong>Adresse : Bayside – Paleto Bay<br>Ouvert 7j/7 – Horaires flexibles selon vos besoins</strong>",
     "paragraphes": [
-      "Le garage Bayside Motors est à Paleto Bay, à quelques pas de la route principale.",
-      "Nous ouvrons 7 jours sur 7, et nos horaires s’adaptent à vos besoins.",
-      "Venez pour acheter, faire entretenir ou customiser votre véhicule, ou simplement pour regarder les modèles en stock. La carte GPS montre l’endroit exact."
+      "Retrouvez ci-dessous une image GPS indiquant notre position exacte pour vous guider facilement.",
+      "Que vous veniez pour un projet custom, un entretien rapide ou simplement jeter un œil à nos modèles en stock, nos portes sont ouvertes.",
+      "<strong>À très bientôt sur place !</strong>"
     ]
   },
   "peintures": {
-    "paragraphes": [
-      "Nous préparons 32 couleurs premium dans notre atelier. Elles sont réservées aux clients qui achètent un véhicule neuf : demandez-les au vendeur au moment de l’achat.",
-      "Vous pouvez aussi faire créer votre propre teinte à partir d’un code RGB, pour 500 000 $. Un membre de la direction doit être présent."
+    "titre": "Peintures Premium",
+    "lignes": [
+      "Disponibles exclusivement à l’achat d’un véhicule neuf chez Bayside Motors, sur demande au vendeur.",
+      "⚠️ Attention : Ces couleurs d’usine sont irremplaçables. Toute modification en atelier entraîne leur perte définitive.",
+      "Voici notre sélection de 32 couleurs premium exclusives, conçues par nos soins à l’atelier."
     ],
-    "avertissement": "Ces couleurs d’usine ne peuvent pas être refaites. Si vous repeignez votre véhicule dans un autre atelier, vous les perdez pour toujours."
+    "note": "(Photos à titre informatif : le rendu final varie selon le nacrage et la perception de chacun.)",
+    "surMesure": [
+      "Teinte sur mesure via code RGB : 500 000 $.",
+      "La présence d’un membre de la direction est obligatoire."
+    ],
+    "image": "images/pages/paint/teintes-1280.webp"
   },
   "coffre": {
-    "intro": "Chaque coffre contient un lot : n’importe quel véhicule de la concession, et peut-être la Weevil Custom, le plus rare de tous. Entrez le code que vous avez acheté au garage pour ouvrir le vôtre.",
+    "titre": "Caisse Mystère",
+    "intro": "Entrez votre nom et prénom ainsi que votre code à 4 chiffres :",
     "regles": [
-      "Les codes se vendent au garage, à 100 000 $ l’un. Seule la direction de Bayside Motors peut vous en donner un : venez quand le PDG, Yohan Schneider, est là.",
-      "Chaque personne peut en acheter trois par jour au maximum."
+      "Les Caisses Mystère 🎉 – C’est quoi?",
+      "Dans les caisses, vous avez une chance unique de remporter n’importe quel véhicule du concessionnaire à chaque tirage dont le véhicule extrêmement rare – La Weevil Custom! 💰",
+      "Le code d’accès à ces caisses ne peut être attribué que par la direction du Bayside Motors au prix de 100,000 $ ! 🚴‍♂️💨",
+      "Seulement 3 codes par jour et par personne, les codes ne sont disponibles que lorsque le PDG Yohan Schneider est présent."
     ]
   },
   "calendrier": {
+    "titre": "Calendrier de l'Avent Bayside Motors",
     "intro": "Du 1er au 25 décembre, la case du jour cache un cadeau. Tape ton nom pour ouvrir ton calendrier."
   }
 }

@@ -4,7 +4,7 @@ const { base, service } = window.BAYSIDE;
 const zone = document.querySelector('#calendrier');
 const CLE = 'bayside_advent_client';
 const RESEAU = 'Pas de connexion pour l’instant. Réessaie dans un moment.';
-const BON = 'Montre le numéro du bon au garage pour recevoir ton cadeau.';
+const BON = 'Montre ce bon en magasin pour recevoir ton cadeau.';
 const PHASES = {
   before: 'Le calendrier ouvre le 1er décembre. Reviens ce jour-là pour la première case.',
   after: 'Le calendrier est fini pour cette année. Merci d’avoir joué avec nous !',
@@ -17,11 +17,11 @@ let occupe = false;
 
 zone.innerHTML = `
 <form class="avent-entree" novalidate>
-  <label class="champ"><span></span><input maxlength="60" autocomplete="off" spellcheck="false"></label>
+  <div class="avent-rang"><label><span></span><input maxlength="60" autocomplete="off" spellcheck="false"></label><button type="submit"></button></div>
   <p class="aide"></p>
-  <div><button class="bouton" type="submit"></button><button class="bouton calme" type="button">Ce n’est pas mon nom</button></div>
+  <button class="lien" type="button">Ce n’est pas mon nom</button>
 </form>
-<div class="avent-qui" hidden><h2></h2><button class="bouton calme" type="button">Changer de nom</button></div>
+<div class="avent-qui" hidden><h2></h2><button class="lien" type="button">Ce n’est pas toi ? Change de nom</button></div>
 <p class="message" role="status"></p>
 <ol class="avent" hidden></ol>`;
 const form = zone.querySelector('form');
@@ -52,27 +52,28 @@ function montrerEtape(nouvelle, { nom = '', proposition = '' } = {}) {
   etape = nouvelle;
   form.hidden = false; qui.hidden = true; grille.hidden = true;
   const [titre, aide, bouton] = {
-    nom: ['Ton nom et ton prénom', '', 'Continuer'],
-    choisir: [`${nom}, choisis ton mot secret`, 'Tu peux garder celui-ci ou écrire le tien. Retiens-le bien : il te servira chaque jour pour ouvrir ta case.', 'Garder ce mot et ouvrir'],
-    demander: [`${nom}, écris ton mot secret`, 'C’est celui que tu as choisi à ta première visite.', 'Ouvrir mon calendrier'],
+    nom: ['Ton nom et prénom', '', 'Continuer'],
+    choisir: [`${nom}, choisis ton mot secret`, 'Tu peux garder celui-ci ou écrire le tien. Retiens-le bien : il te servira chaque jour pour ouvrir ta case.', 'Ouvrir'],
+    demander: [`${nom}, écris ton mot secret`, 'C’est celui que tu as choisi à ta première visite.', 'Ouvrir'],
   }[nouvelle];
   form.querySelector('span').textContent = titre;
   form.querySelector('.aide').textContent = aide;
   valider.textContent = bouton;
   retour.hidden = nouvelle === 'nom';
+  champ.placeholder = nouvelle === 'nom' ? 'Ex : Noam Azoulay' : '';
   champ.value = nouvelle === 'nom' ? moi.nom : proposition;
 }
 
-const contenuGagne = (d, g) => `<div class="case gagnee"><b>${d}</b>${g.image ? `<img src="${e(adresse(g.image, base))}" alt="" loading="lazy">` : ''}<p>${e(g.prize || 'Surprise Bayside Motors')}</p>${g.voucher ? `<small>Bon n° <strong>${e(g.voucher)}</strong></small>` : ''}</div>`;
+const contenuGagne = (d, g) => `<div class="case gagnee"><b>${d}</b>${g.image ? `<img src="${e(adresse(g.image, base))}" alt="" loading="lazy">` : ''}<p>${e(g.prize || 'Surprise Bayside Motors 🎁')}</p>${g.voucher ? `<small>Bon n°<strong>${e(g.voucher)}</strong></small>` : ''}</div>`;
 
 function montrerCases({ name, today, phase, scratches }) {
   form.hidden = true; qui.hidden = false; grille.hidden = false;
-  qui.querySelector('h2').textContent = `Le calendrier de ${name}`;
+  qui.querySelector('h2').textContent = `Calendrier de ${name}`;
   const gagnes = new Map(scratches.map((s) => [s.day, s]));
   grille.innerHTML = Array.from({ length: 25 }, (_, i) => i + 1).map((d) => {
     if (gagnes.has(d)) return `<li>${contenuGagne(d, gagnes.get(d))}</li>`;
-    if (today && d <= today) return `<li><button class="case ouvrable" type="button" data-jour="${d}"><b>${d}</b><span>Ouvrir la case${d === today ? ' du jour' : ''}</span></button></li>`;
-    return `<li><div class="case fermee"><b>${d}</b><span>${phase === 'after' ? 'Case fermée' : `Le ${d === 1 ? '1er' : d} décembre`}</span></div></li>`;
+    if (today && d <= today) return `<li><button class="case ouvrable" type="button" data-jour="${d}"><b>${d}</b><i aria-hidden="true">🎁</i><span>Clique pour révéler</span></button></li>`;
+    return `<li><div class="case fermee"><b>${d}</b><i aria-hidden="true">🎁</i><span>${phase === 'after' ? 'Case fermée' : `Le ${d === 1 ? '1er' : d} décembre`}</span></div></li>`;
   }).join('');
   dire(PHASES[phase] || (gagnes.has(today) ? BON : ''), true);
 }
@@ -112,6 +113,7 @@ grille.addEventListener('click', async (ev) => {
   occupe = true;
   const jour = Number(bouton.dataset.jour);
   bouton.classList.add('ouvre');
+  bouton.querySelector('span').textContent = 'Ouverture...';
   const [r] = await Promise.all([demander('ouvrir', { jour }), new Promise((f) => { setTimeout(f, 950); })]);
   occupe = false;
   if (r.ok) {
@@ -120,6 +122,7 @@ grille.addEventListener('click', async (ev) => {
     return;
   }
   bouton.classList.remove('ouvre');
+  bouton.querySelector('span').textContent = 'Clique pour révéler';
   if (r.code === 'already' || r.code === 'closed') await entrer(false);
   dire(r.message);
 });

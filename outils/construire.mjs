@@ -5,7 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { adresse, blocs, dateLongue, e, image, prix, promo } from '../site/gabarits/accueil.mjs';
+import { adresse, blocs, e, image, prix, promo } from '../site/gabarits/accueil.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.SORTIE || join(RACINE, 'dist');
@@ -20,6 +20,7 @@ const avis = lire('avis.json');
 const accueil = lire('accueil.json');
 const textes = lire('textes.json');
 
+const paras = (l) => l.map((t) => `<p>${e(t)}</p>`).join('');
 const u = (chemin = '') => adresse(chemin, BASE) || `${BASE}/`;
 const img = (src, o = {}) => image(src, { base: BASE, ...o });
 const photo = (p, n = 0) => (p.images[n] ? `${p.images[n].src}-1280.webp` : 'images/marque/logo-1280.webp');
@@ -28,8 +29,12 @@ const photo = (p, n = 0) => (p.images[n] ? `${p.images[n].src}-1280.webp` : 'ima
 const empreinte = (f) => createHash('sha1').update(readFileSync(join(RACINE, 'site', f))).digest('hex').slice(0, 8);
 const actif = (f) => `${BASE}/${f}?v=${empreinte(f)}`;
 
-const MENU = [['boutique/', 'Boutique'], ['caisse/', 'Coffre mystère'], ['calendrier/', 'Calendrier'], ['evenements/', 'Événements'], ['avis/', 'Avis']];
-const MENU2 = [['magazine/', 'Magazine'], ['paint/', 'Peintures'], ['faq/', 'Questions fréquentes'], ['ou-sommes-nous/', 'Où nous trouver']];
+const MENU = [['', 'Accueil'], ['boutique/', 'Boutique'], ['calendrier/', 'Calendrier'], ['avis/', 'Avis'], ['caisse/', 'Caisse Mystère']];
+const MENU2 = [['magazine/', 'magazine'], ['faq/', 'FAQ'], ['evenements/', 'Événements'], ['ou-sommes-nous/', 'Ou sommes-nous ?']];
+const icones = JSON.parse(readFileSync(join(RACINE, 'site/icones.json'), 'utf8'));
+// Les textes gardent leur gras et leur italique ; toute autre balise est affichée telle quelle.
+const riche = (t) => e(t).replace(/&lt;(\/?(?:strong|em)|br)&gt;/g, '<$1>');
+const parasRiches = (l) => l.map((t) => `<p>${riche(t)}</p>`).join('');
 
 function page(chemin, { titre, description, corps, partage = 'images/entete/moto.webp', script = '', classe = '', cache = false }) {
   const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}"${c === chemin ? ' aria-current="page"' : ''}>${t}</a>`).join('');
@@ -43,23 +48,21 @@ function page(chemin, { titre, description, corps, partage = 'images/entete/moto
 ${cache ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${e(SITE)}/${chemin}">
 <meta property="og:title" content="${e(titre)}"><meta property="og:description" content="${e(description)}">
 <meta property="og:image" content="${e(SITE)}/${partage}"><meta property="og:type" content="website"><meta property="og:locale" content="fr_FR">`}
-<meta name="theme-color" content="#0f1719">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="${u('images/marque/icone.png')}">
 <link rel="preload" href="${u('polices/BebasNeue-400.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${actif('style.css')}">
 </head>
 <body class="${classe}">
 <a class="saut" href="#contenu">Aller au contenu</a>
-<header class="tete"><div class="cadre">
+<header class="tete"><div class="tete-rang">
   <a class="logo" href="${u()}"><img src="${u('images/marque/logo-480.webp')}" width="480" height="237" alt="Bayside Motors, retour à l’accueil"></a>
   <nav class="menu" aria-label="Menu principal">${liens(MENU)}</nav>
-  <details class="tiroir"><summary>Menu</summary><nav aria-label="Menu">${liens(MENU)}${liens(MENU2)}</nav></details>
+  <details class="tiroir"><summary aria-label="Menu">${icones.menu}${icones.fermer}</summary><nav aria-label="Menu">${liens(MENU)}${liens(MENU2)}</nav></details>
+  <form class="chercher" role="search" action="${u('boutique/')}"><input type="search" name="q" placeholder="Rechercher ..." aria-label="Rechercher un véhicule" autocomplete="off"><button aria-label="Rechercher">${icones.loupe}</button></form>
 </div></header>
 <main id="contenu">${corps}</main>
-<footer class="pied"><div class="cadre">
-  <nav aria-label="Autres pages">${liens(MENU2)}</nav>
-  <p>Bayside Motors, Paleto Bay. Ouvert 7 jours sur 7.</p>
-</div></footer>
+<footer class="pied"><nav aria-label="Autres pages">${liens(MENU2)}</nav><p>2025 BAYSIDE – ALL RIGHTS RESERVED.</p></footer>
 <script>window.BAYSIDE=${JSON.stringify({ base: BASE, service: SERVICE }).replace(/</g, '\\u003c')}</script>
 ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
 </body>
@@ -69,172 +72,166 @@ ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
   writeFileSync(sortie, html);
 }
 
+const ORDRE = ['Motos Sport', 'Motos Off-Road', 'Buggys', 'Motos Biker', 'Scooters', 'Vélos', 'Autres', "Produit d'entretien", 'HotRods', 'Vintage'];
+const rang = (n) => (ORDRE.includes(n) ? ORDRE.indexOf(n) : ORDRE.length);
 const categories = [...produits.reduce((m, p) => {
   for (const c of p.categories) m.set(c, [...(m.get(c) || []), p]);
   return m;
-}, new Map())].sort((a, b) => b[1].length - a[1].length);
+}, new Map())].sort((a, b) => rang(a[0]) - rang(b[0]));
 const cle = (t) => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const carte = (p) => `
-<li class="vehicule" data-nom="${e(cle(p.nom).replace(/-/g, ' '))}" data-prix="${p.prix}" data-cat="${p.categories.map(cle).join(' ')}">
+const PAR_PAGE = 16;
+const carte = (p, i = 0) => `
+<li class="vehicule" data-nom="${e(cle(p.nom).replace(/-/g, ' '))}" data-prix="${p.prix}" data-cat="${p.categories.map(cle).join(' ')}"${i < PAR_PAGE ? '' : ' hidden'}>
   <a href="${u(`produit/${p.id}/`)}">
-    ${img(photo(p), { alt: '', tailles: '(max-width: 560px) 50vw, (max-width: 1000px) 33vw, 290px', l: p.images[0]?.l, h: p.images[0]?.h })}
+    ${img(photo(p), { alt: '', tailles: '(max-width: 767px) 50vw, 400px', l: p.images[0]?.l, h: p.images[0]?.h })}
     <span class="vehicule-nom">${e(p.nom)}</span><span class="vehicule-prix">${prix(p.prix)}</span>
   </a>
 </li>`;
 
-const etoiles = (n) => `<span class="etoiles" role="img" aria-label="${n} étoiles sur 5">${'★'.repeat(n)}<span>${'★'.repeat(5 - n)}</span></span>`;
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const dateAvis = (d) => `${MOIS[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
+const etoiles = (n) => `<span class="etoiles" role="img" aria-label="${n} étoiles sur 5">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
 const unAvis = (a) => `
-<li class="avis"><div>${etoiles(a.note)}<time datetime="${a.date}">${dateLongue(a.date)}</time></div>
-<blockquote>${a.texte.split('\n').map((l) => `<p>${e(l)}</p>`).join('')}</blockquote>
-<p class="avis-nom">${e(a.nom)}${/^Employé/.test(a.sujet) ? `, à propos de ${e(a.sujet.replace(/^Employé\s*-\s*/, ''))}` : ''}</p></li>`;
-const moyenne = (avis.reduce((s, a) => s + a.note, 0) / avis.length).toFixed(2).replace('.', ',');
-const enTete = (h1, texte = '') => `<div class="titre-page"><div class="cadre"><h1>${e(h1)}</h1>${texte ? `<p>${e(texte)}</p>` : ''}</div></div>`;
-const paras = (l) => l.map((t) => `<p>${e(t)}</p>`).join('');
+<li class="avis"><header><b>${e(a.nom)}</b>${etoiles(a.note)}<span>${e(a.sujet)}</span><time datetime="${a.date}">${dateAvis(a.date)}</time></header>
+<div>${a.texte.split('\n').map((l) => `<p>${e(l)}</p>`).join('')}</div></li>`;
+const carteAvis = (a) => `
+<li class="carte-avis"><span class="guillemet" aria-hidden="true">“</span><span class="etoiles" role="img" aria-label="${a.note} étoiles sur 5">${'★'.repeat(a.note)}<i>${'★'.repeat(5 - a.note)}</i></span>
+<p>${e(a.texte)}</p><footer><div><b>${e(a.nom)}</b><time datetime="${a.date}">${dateAvis(a.date)}</time><span class="verifie">Vérifié</span></div><small>À propos de ${/^Employé/.test(a.sujet) ? `l’employé ${e(a.sujet.replace(/^Employé\s*-\s*/, ''))}` : 'l’entreprise'}</small></footer></li>`;
 
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
 /* Accueil */
-const vitrine = textes.accueil.avis.map((nom) => avis.find((a) => a.nom === nom)).filter(Boolean);
 page('', {
-  titre: 'Bayside Motors, motos et véhicules custom à Paleto Bay',
+  titre: 'Bayside Motor’s – Concessionnaire Moto & Custom',
   description: `Motos, buggys, hotrods, quads, karts et vélos : ${produits.length} véhicules et articles à voir chez Bayside Motors, à Paleto Bay.`,
   classe: 'accueil', script: 'js/accueil.js',
   corps: `
 <section class="entete">
   <video autoplay muted loop playsinline poster="${u('images/entete/moto.webp')}" aria-hidden="true" tabindex="-1"><source src="${u('medias/entete.mp4')}" type="video/mp4"></video>
-  <div class="cadre"><h1>Bienvenue au<br>Bayside Motors</h1>
-  <p>${e(textes.accueil.intro)}</p>
-  <a class="bouton" href="${u('boutique/')}">Voir les véhicules</a></div>
+  <h1>Bienvenue au Bayside Motors</h1>
 </section>
+<div class="boite"><p class="gros devise">${e(textes.accueil.devise)}</p><p class="intro">${riche(textes.accueil.intro)}</p></div>
 ${promo(accueil.promo, BASE)}
 ${blocs(accueil.blocs, BASE)}
-<section class="rayons"><div class="cadre">
-  <h2>Choisissez votre rayon</h2>
-  <ul>${categories.filter(([n]) => n !== 'Autres' && n !== "Produit d'entretien").map(([nom, l]) => `
-    <li><a href="${u(`boutique/?rayon=${cle(nom)}`)}">${img(photo(l.find((p) => p.id === textes.rayons[nom]) || l[0]), { tailles: '(max-width: 700px) 50vw, 400px' })}<span>${e(nom)}</span><small>${l.length} modèles</small></a></li>`).join('')}
-  </ul>
-</div></section>
-<section class="paroles"><div class="cadre">
-  <header><h2>${moyenne} sur 5</h2><p>C’est la note moyenne de nos ${avis.length} derniers avis.</p><a href="${u('avis/')}">Lire tous les avis</a></header>
-  <ul>${vitrine.map(unAvis).join('')}</ul>
-</div></section>
-<section class="services"><div class="cadre">
-  <h2>Au garage, nous faisons aussi</h2>
-  <dl>${textes.accueil.services.map(([t, d]) => `<div><dt>${e(t)}</dt><dd>${e(d)}</dd></div>`).join('')}</dl>
-  <ul class="marques" aria-label="Nos marques">${textes.accueil.marques.map(([nom, src]) => `<li>${img(src, { alt: nom, tailles: '130px' })}</li>`).join('')}</ul>
-</div></section>`,
+<section class="tapis" aria-label="Les derniers avis"><ul tabindex="0">${avis.slice(0, 10).map(carteAvis).join('')}</ul><p>← Glissez pour voir plus d'avis →</p></section>
+<h2 class="gros expertise">${e(textes.accueil.expertise)}</h2>
+<ul class="services">${textes.accueil.services.map(([ic, t, d]) => `<li>${icones[ic]}<h3>${e(t)}</h3><p>${e(d)}</p></li>`).join('')}</ul>
+<h2 class="gros titre-marques">${e(textes.accueil.titreMarques)}</h2>
+<ul class="marques">${textes.accueil.marques.map(([nom, src], i) => `<li style="--l:${[95, 86, 57, 143, 57, 57, 143, 115][i] || 100}px">${img(src, { alt: nom, tailles: '' })}</li>`).join('')}</ul>`,
 });
 
 /* Boutique et fiches */
+const parPrix = [...produits].sort((a, b) => b.prix - a.prix);
+const fil = (...l) => `<nav class="fil" aria-label="Fil d’Ariane"><a href="${u()}">Accueil</a>${l.map(([t, c]) => ` / ${c ? `<a href="${u(c)}">${e(t)}</a>` : e(t)}`).join('')}</nav>`;
 page('boutique/', {
-  titre: 'La boutique de Bayside Motors', description: `Le catalogue complet : ${produits.length} véhicules et articles, avec leurs prix.`, script: 'js/boutique.js',
-  corps: `${enTete('La boutique', 'Choisissez votre véhicule ici, puis venez l’acheter au garage, à Paleto Bay.')}
-<div class="cadre boutique">
-  <form class="filtres" role="search">
-    <label class="champ"><span>Chercher un véhicule</span><input type="search" name="q" placeholder="Akuma, Bifta…" autocomplete="off"></label>
-    <label class="champ"><span>Classer par</span><select name="tri"><option value="">Nouveautés</option><option value="moins">Prix, du moins cher au plus cher</option><option value="plus">Prix, du plus cher au moins cher</option><option value="nom">Nom, de A à Z</option></select></label>
-    <fieldset><legend class="vh">Rayon</legend>
-      <label><input type="radio" name="rayon" value="" checked><span>Tout</span></label>
-      ${categories.map(([n]) => `<label><input type="radio" name="rayon" value="${cle(n)}"><span>${e(n)}</span></label>`).join('')}
-    </fieldset>
-  </form>
-  <p class="compte" aria-live="polite">${produits.length} articles</p>
-  <ul class="vehicules">${produits.map(carte).join('')}</ul>
-  <p class="rien" hidden>Aucun véhicule ne correspond. Essayez un autre nom, ou choisissez « Tout ».</p>
+  titre: 'Boutique | Bayside Motors', description: `Le catalogue complet : ${produits.length} véhicules et articles, avec leurs prix.`, script: 'js/boutique.js',
+  corps: `<div class="boutique"><h1 class="vh">Boutique</h1>${fil(['Boutique'])}
+  <nav class="rayons" aria-label="Catégories"><p>Catégories :</p><ul>${categories.map(([n, l]) => `<li><a href="${u(`boutique/?rayon=${cle(n)}`)}" data-rayon="${cle(n)}">${e(n)} (${l.length})</a></li>`).join('')}</ul></nav>
+  <div class="etalage">
+    <div class="barre"><p class="compte" aria-live="polite">Affichage de 1–${PAR_PAGE} sur ${produits.length} résultats</p>
+    <select name="tri" aria-label="Trier les véhicules"><option value="plus">Tri par tarif décroissant</option><option value="moins">Tri par tarif croissant</option><option value="recent">Tri du plus récent au plus ancien</option><option value="nom">Tri par nom</option></select></div>
+    <ul class="vehicules">${parPrix.map((p, i) => carte(p, i).replace('<li ', `<li data-recent="${produits.indexOf(p)}" `)).join('')}</ul>
+    <p class="rien" hidden>Aucun véhicule ne correspond à votre recherche. <a href="${u('boutique/')}">Voir toute la boutique</a></p>
+    <nav class="pages" aria-label="Pages de la boutique"></nav>
+  </div>
 </div>`,
 });
 for (const p of produits) {
-  const voisins = produits.filter((x) => x !== p && x.categories.some((c) => p.categories.includes(c))).slice(0, 4);
+  const voisins = produits.filter((x) => x !== p && x.categories.some((c) => p.categories.includes(c))).slice(0, 3);
   page(`produit/${p.id}/`, {
-    titre: `${p.nom}, ${prix(p.prix)} | Bayside Motors`, partage: photo(p), script: p.images.length > 1 ? 'js/fiche.js' : '',
+    titre: `${p.nom}${p.prix ? `, ${prix(p.prix)}` : ''} | Bayside Motors`, partage: photo(p), script: 'js/fiche.js',
     description: (p.description || `${p.nom} chez Bayside Motors, à Paleto Bay. ${p.prix ? `Prix : ${prix(p.prix)}.` : ''}`).slice(0, 155),
     corps: `
-<article class="cadre fiche">
+<article class="fiche">
   <div class="fiche-photos">
-    <div class="fiche-grande">${img(photo(p), { alt: p.nom, tailles: '(max-width: 900px) 100vw, 760px', l: p.images[0]?.l, h: p.images[0]?.h, tot: true })}</div>
+    <div class="fiche-grande">${img(photo(p), { alt: p.nom, tailles: '(max-width: 767px) 100vw, 1280px', l: p.images[0]?.l, h: p.images[0]?.h, tot: true })}<button type="button" class="agrandir" aria-label="Voir la photo en grand">${icones.loupe}</button></div>
     ${p.images.length > 1 ? `<ul>${p.images.map((x, i) => `<li><button type="button" data-src="${u(`${x.src}-1280.webp`)}" aria-label="Voir la photo ${i + 1}"${i ? '' : ' aria-current="true"'}><img src="${u(`${x.src}-480.webp`)}" alt="" loading="lazy"></button></li>`).join('')}</ul>` : ''}
   </div>
   <div class="fiche-texte">
-    <p class="fil"><a href="${u('boutique/')}">Boutique</a>${p.categories[0] ? ` / <a href="${u(`boutique/?rayon=${cle(p.categories[0])}`)}">${e(p.categories[0])}</a>` : ''}</p>
+    ${fil(...(p.categories[0] ? [[p.categories[0], `boutique/?rayon=${cle(p.categories[0])}`]] : []), [p.nom])}
     <h1>${e(p.nom)}</h1>
-    <p class="fiche-prix">${prix(p.prix)}</p>
-    ${p.enStock ? '' : '<p class="epuise">Ce modèle n’est pas en stock en ce moment. Demandez à un vendeur quand il revient.</p>'}
     ${paras((p.description || '').split('\n').filter(Boolean))}
-    <p>Pour l’acheter, venez au garage, à Paleto Bay. Pour un véhicule, apportez le permis qui correspond.</p>
-    <a class="bouton" href="${u('ou-sommes-nous/')}">Voir où se trouve le garage</a>
+    <p class="fiche-prix">${prix(p.prix)}</p>
+    ${p.enStock ? '' : '<p>Rupture de stock</p>'}
   </div>
 </article>
-${voisins.length > 1 ? `<section class="cadre voisins"><h2>Dans le même rayon</h2><ul class="vehicules">${voisins.map(carte).join('')}</ul></section>` : ''}`,
+${voisins.length ? `<section class="voisins"><h2>Produits similaires</h2><ul>${voisins.map((x) => carte(x)).join('')}</ul></section>` : ''}
+<dialog class="liseuse" aria-label="Photo en grand"><img alt=""><button type="button" class="fermer" data-fermer aria-label="Fermer">${icones.fermer}</button></dialog>`,
   });
 }
 
 /* Avis, questions, événements, plan, peintures, magazine */
 page('avis/', {
-  titre: 'Les avis des clients | Bayside Motors', description: `${avis.length} clients racontent leur visite chez Bayside Motors.`,
-  corps: `${enTete('Les avis des clients', `${moyenne} sur 5 en moyenne, sur ${avis.length} avis.`)}<div class="cadre"><ul class="liste-avis">${avis.map(unAvis).join('')}</ul></div>`,
+  titre: 'Avis | Bayside Motors', description: `${avis.length} clients racontent leur visite chez Bayside Motors.`, script: 'js/avis.js',
+  corps: `<form class="donner" novalidate><h1>Donnez votre avis</h1>
+  <label>Type d'avis :<select name="type"><option value="entreprise">Entreprise</option></select></label>
+  <label class="ligne-employe" hidden>Employé :<select name="employe"></select></label>
+  <fieldset><legend>Votre note :</legend><div class="note">${[5, 4, 3, 2, 1].map((n) => `<input type="radio" name="note" value="${n}" id="note${n}" class="vh"><label for="note${n}"><span class="vh">${n} sur 5</span><span aria-hidden="true">★</span></label>`).join('')}</div></fieldset>
+  <label>Message :<textarea name="message" rows="5" maxlength="1500"></textarea></label>
+  <label>Veuillez entrer votre nom et prénom :<input name="nom" placeholder="Jean Dupont" maxlength="60" autocomplete="name"></label>
+  <button type="submit">Envoyer</button><p class="message" role="status"></p></form>
+<div class="liste-avis"><h2 class="vh">Les avis des clients</h2><ul>${avis.map(unAvis).join('')}</ul></div>`,
 });
 page('faq/', {
-  titre: 'Questions fréquentes | Bayside Motors', description: 'Permis, paiement, reprise, recrutement : les réponses aux questions qu’on nous pose le plus.',
-  corps: `${enTete('Questions fréquentes')}<div class="cadre etroit"><p class="attention">${e(textes.faq.avertissement)}</p>${textes.faq.questions.map(([q, r]) => `<details class="question"><summary>${e(q)}</summary><p>${e(r)}</p></details>`).join('')}</div>`,
+  titre: 'FAQ | Bayside Motors', description: 'Permis, paiement, reprise, recrutement : les réponses aux questions qu’on nous pose le plus.',
+  corps: `<div class="faq"><div class="faq-titre"><p class="faq-mot">FAQ</p><h1>${e(textes.faq.titre)}</h1><p class="faq-alerte">${e(textes.faq.avertissement)}</p></div>
+<div class="faq-liste">${textes.faq.questions.map(([q, r]) => `<details><summary>${e(q)}${icones.plus}${icones.moins}</summary><p>${riche(r)}</p></details>`).join('')}</div></div>`,
 });
 page('evenements/', {
-  titre: 'Événements et éditions limitées | Bayside Motors', description: 'La Weevil Custom, la Hotknife et le coffre mystère : ce qui se passe chez Bayside Motors.',
-  corps: `${enTete('Événements et éditions limitées')}${blocs(textes.evenements, BASE)}`,
+  titre: 'Événements | Bayside Motors', description: 'La Weevil Custom, la Hotknife et le coffre mystère : ce qui se passe chez Bayside Motors.',
+  corps: `<h1 class="vh">Événements</h1>${textes.evenements.map((x) => `<section class="evenement"><div>${img(x.image, { alt: x.imageAlt, tailles: '(max-width: 767px) 100vw, 450px' })}</div><div><h2>${riche(x.titre)}</h2>${parasRiches(x.paragraphes)}</div></section>`).join('')}`,
 });
 page('ou-sommes-nous/', {
-  titre: 'Où nous trouver | Bayside Motors', description: 'Le garage Bayside Motors est à Paleto Bay, à quelques pas de la route principale.',
-  corps: `${enTete('Où nous trouver')}<div class="cadre plan"><div>${paras(textes.plan.paragraphes)}</div><figure>${img(textes.plan.image, { alt: 'Carte GPS : le garage est à Paleto Bay, au bord de la route principale', tailles: '(max-width: 800px) 100vw, 700px' })}</figure></div>`,
+  titre: 'Ou sommes-nous ? | Bayside Motors', description: 'Le garage Bayside Motors est à Paleto Bay, à quelques pas de la route principale.',
+  corps: `<div class="boite plan"><h1>${riche(textes.plan.titre)}</h1><p class="plan-adresse">${riche(textes.plan.adresse)}</p>${parasRiches(textes.plan.paragraphes)}${img(textes.plan.image, { alt: 'Carte GPS : le garage est à Paleto Bay, au bord de la route principale', tailles: '612px' })}</div>`,
 });
+const pt = textes.peintures;
 page('paint/', {
-  titre: 'Les peintures premium | Bayside Motors', description: '32 couleurs premium, réservées à l’achat d’un véhicule neuf chez Bayside Motors.',
-  corps: `${enTete('Les peintures premium')}<div class="cadre etroit">${paras(textes.peintures.paragraphes)}<p class="attention">${e(textes.peintures.avertissement)}</p></div>`,
+  titre: 'Peintures Premium | Bayside Motors', description: '32 couleurs premium, réservées à l’achat d’un véhicule neuf chez Bayside Motors.',
+  corps: `<div class="boite peintures"><h1>${e(pt.titre)}</h1><h2>${e(pt.lignes[0])}</h2><h3>${e(pt.lignes[1])}</h3><p><em>${e(pt.note)}</em></p><h2>${e(pt.lignes[2])}</h2></div>
+<div class="sur-mesure"><div><h2>${e(pt.surMesure[0]).replace(/500 000 \$/, '<span>$&</span>')}</h2><h2>${e(pt.surMesure[1])}</h2></div>${img(pt.image, { alt: 'Une vitrine de pots de teinture', tailles: '' })}</div>`,
 });
 const planches = readdirSync(join(RACINE, 'images/magazine')).filter((f) => /^page-\d+\.webp$/.test(f)).sort();
 page('magazine/', {
-  titre: 'Le magazine | Bayside Motors', description: 'Feuilletez le magazine de Bayside Motors.', script: 'js/magazine.js',
-  corps: `${enTete('Le magazine', 'Touchez une page pour l’ouvrir en grand. Au clavier, les flèches tournent les pages.')}
-<div class="cadre"><ol class="magazine">${planches.map((f, i) => `<li><button type="button"><img src="${u(`images/magazine/${f}`)}" alt="Page ${i + 1} du magazine" loading="${i < 3 ? 'eager' : 'lazy'}"></button></li>`).join('')}</ol></div>
-<dialog class="liseuse" aria-label="Page du magazine"><img alt=""><p></p><div><button type="button" data-pas="-1">Page précédente</button><button type="button" data-pas="1">Page suivante</button><button type="button" data-fermer>Fermer</button></div></dialog>`,
+  titre: 'magazine | Bayside Motors', description: 'Feuilletez le magazine de Bayside Motors.', script: 'js/magazine.js',
+  corps: `<h1 class="vh">Le magazine Bayside Motors</h1>
+<div class="couverture"><img src="${u(`images/magazine/${planches[0]}`)}" alt="La couverture du magazine"><button type="button">Ouvrir le magazine</button></div>
+<dialog class="liseuse" aria-label="Le magazine" data-pages="${e(JSON.stringify(planches.map((f) => u(`images/magazine/${f}`))))}"><img alt=""><p></p><button type="button" data-pas="-1" aria-label="Page précédente">‹</button><button type="button" data-pas="1" aria-label="Page suivante">›</button><button type="button" class="fermer" data-fermer aria-label="Fermer">${icones.fermer}</button></dialog>`,
 });
 
 /* Les jeux et les réglages : la page est vide de tout secret, le service fait le tirage. */
 page('caisse/', {
-  titre: 'Le coffre mystère | Bayside Motors', description: 'Achetez un code au garage, ouvrez le coffre et repartez avec un véhicule du catalogue.', script: 'js/coffre.js', classe: 'jeu',
+  titre: 'Caisse Mystère | Bayside Motors', description: 'Achetez un code au garage, ouvrez la caisse et repartez avec un véhicule du catalogue.', script: 'js/coffre.js', classe: 'jeu',
   partage: 'images/pages/caisse/image-2025-12-04-075441139-1280.webp',
   corps: `
-<section class="coffre"><div class="cadre">
-  <div class="coffre-scene" data-etat="ferme">
-    <img class="coffre-caisse" src="${u('images/pages/caisse/image-2025-12-04-075441139-1280.webp')}" alt="Le coffre mystère Bayside Motors">
-    <div class="rouleau" hidden><ol></ol></div>
-    <div class="gain" hidden tabindex="-1"></div>
-  </div>
-  <div class="coffre-texte">
-    <h1>Le coffre mystère</h1>
-    <p>${e(textes.coffre.intro)}</p>
-    <form novalidate>
-      <label class="champ"><span>Votre nom et votre prénom</span><input name="nom" autocomplete="off" required maxlength="60"></label>
-      <label class="champ"><span>Votre code à 4 chiffres</span><input name="code" inputmode="numeric" pattern="\\d{4}" maxlength="4" autocomplete="off" required></label>
-      <button class="bouton" type="submit">Ouvrir le coffre</button>
-      <p class="message" role="alert"></p>
-    </form>
-  </div>
-</div></section>
-<section class="cadre etroit regles"><h2>Comment avoir un code</h2>${paras(textes.coffre.regles)}</section>`,
+<section class="coffre">
+  <h1>${e(textes.coffre.titre)}</h1>
+  <p>${e(textes.coffre.intro)}</p>
+  <form novalidate>
+    <input name="nom" placeholder="Votre nom et prénom" aria-label="Votre nom et prénom" autocomplete="off" maxlength="60">
+    <input name="code" placeholder="Votre Code (4 chiffres)" aria-label="Votre code à 4 chiffres" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button type="submit" hidden>Ouvrir la Caisse</button>
+    <p class="message" role="alert"></p>
+  </form>
+  <div class="rouleau"><ol></ol></div>
+  <div class="gain" tabindex="-1" hidden></div>
+</section>
+<section class="coffre-regles">${img('images/pages/caisse/image-2025-12-04-075441139-1280.webp', { alt: 'La caisse mystère Bayside Motors', tailles: '(max-width: 767px) 100vw, 223px' })}<div>${parasRiches(textes.coffre.regles)}</div></section>`,
 });
 page('calendrier/', {
-  titre: 'Le calendrier de l’Avent | Bayside Motors', description: 'Du 1er au 25 décembre, une case à ouvrir chaque jour et un cadeau à venir chercher au garage.', script: 'js/calendrier.js', classe: 'jeu',
-  corps: `${enTete('Le calendrier de l’Avent', textes.calendrier.intro)}<div class="cadre" id="calendrier"></div>`,
+  titre: 'Calendrier | Bayside Motors', description: 'Du 1er au 25 décembre, une case à ouvrir chaque jour et un cadeau à venir chercher au garage.', script: 'js/calendrier.js', classe: 'jeu',
+  corps: `<div class="calendrier"><h1>${e(textes.calendrier.titre)}</h1><p class="calendrier-intro">${e(textes.calendrier.intro)}</p><div id="calendrier"></div><p class="calendrier-pied">Bayside Motors — Édition Noël</p></div>`,
 });
-page('reglages/', { titre: 'Réglages | Bayside Motors', description: '', script: 'js/reglages.js', classe: 'reglages', cache: true, corps: '<div class="cadre" id="reglages"></div>' });
+page('reglages/', { titre: 'Réglages | Bayside Motors', description: '', script: 'js/reglages.js', classe: 'reglages', cache: true, corps: '<div id="reglages"></div>' });
 
 /* Les anciennes adresses mènent au bon endroit. */
 for (const [de, vers] of [['coffre/', 'caisse/'], ['calendrier-de-lavent/', 'calendrier/']]) {
   mkdirSync(join(DIST, de), { recursive: true });
   writeFileSync(join(DIST, de, 'index.html'), `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Bayside Motors</title><link rel="canonical" href="${e(SITE)}/${vers}"><meta http-equiv="refresh" content="0; url=${u(vers)}"><a href="${u(vers)}">Continuer vers la page</a></html>`);
 }
-page('perdu/', { titre: 'Page introuvable | Bayside Motors', description: '', cache: true, corps: `${enTete('Cette page n’existe pas', 'Elle a peut-être changé d’adresse. Le catalogue complet est dans la boutique.')}<div class="cadre"><a class="bouton" href="${u('boutique/')}">Aller à la boutique</a></div>` });
+page('perdu/', { titre: 'Page introuvable | Bayside Motors', description: '', cache: true, corps: `<div class="boite perdu"><h1>Cette page n’existe pas</h1><p>Elle a peut-être changé d’adresse. Le catalogue complet est dans la boutique.</p><a class="bouton" href="${u('boutique/')}">Aller à la boutique</a></div>` });
 cpSync(join(DIST, 'perdu/index.html'), join(DIST, '404.html'));
 rmSync(join(DIST, 'perdu'), { recursive: true });
 
@@ -243,7 +240,7 @@ for (const d of ['js', 'polices', 'gabarits', 'style.css']) if (existsSync(join(
 mkdirSync(join(DIST, 'contenu'), { recursive: true });
 writeFileSync(join(DIST, 'contenu/produits.json'), JSON.stringify(produits.map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photo(p) }))));
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nDisallow: ${BASE}/reglages/\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
-const pages = ['', ...MENU.map((m) => m[0]), ...MENU2.map((m) => m[0]), ...produits.map((p) => `produit/${p.id}/`)];
+const pages = [...MENU.map((m) => m[0]), ...MENU2.map((m) => m[0]), 'paint/', ...produits.map((p) => `produit/${p.id}/`)];
 writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${e(SITE)}/${p}</loc></url>`).join('')}</urlset>`);
 writeFileSync(join(DIST, '.nojekyll'), '');
 if (reglages.domaine && !BASE) writeFileSync(join(DIST, 'CNAME'), reglages.domaine);
