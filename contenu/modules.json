@@ -1,0 +1,10 @@
+{
+  "coffre": true,
+  "calendrier": true,
+  "caverne": true,
+  "ticket": true,
+  "precommande": true,
+  "fragments": true,
+  "avis": true,
+  "magazine": true
+}

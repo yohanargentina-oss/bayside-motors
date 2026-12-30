@@ -178,5 +178,28 @@
   "calendrier": {
     "titre": "Calendrier de l'Avent Bayside Motors",
     "intro": "Du 1er au 25 décembre, la case du jour cache un cadeau. Tape ton nom pour ouvrir ton calendrier."
-  }
+  },
+  "caverne": {
+    "intro": "ENTREZ VOTRE NOM ET PRÉNOM AINSI QUE VOTRE CODE À 4 CHIFFRES :",
+    "presentation": [
+      "La caverne  🎉 – C’est quoi?",
+      "Venez frotter la lampe magique à la recherche de trésors !",
+      "Des véhicules avec une âme : Contrairement aux caisses mystères, les véhicules à gagner ici ne sont pas neufs. Ils ont une histoire et du vécu."
+    ],
+    "regles": [
+      "Code d’entrée : 100 000 $ (Max = 3).",
+      "Véhicules Full Perf et Non Perf disponibles.",
+      "Aucun véhicule d’une valeur inférieure à 70 000 $.",
+      "Des gains pouvant atteindre plus de 1 000 000 $ en Full Perf.",
+      "Le jeu s’arrête dès l’écoulement des véhicules disponibles."
+    ]
+  },
+  "ticket": [
+    "🎅 Ho ho ho, mes chers amis",
+    "🎁 Ces tickets vous sont offerts gracieusement pendant toute la période des fêtes hivernales par Bayside Motors, votre concessionnaire moto à Paleto.",
+    "✨ C’est leur façon de partager avec vous un peu de magie et de mettre de la chaleur dans vos journées d’hiver.",
+    "🏍️ Profitez en, amusez vous, et que chaque route vous mène vers la joie.",
+    "🎄 Joyeuses fêtes à tous.",
+    "🎅 Ho ho ho."
+  ]
 }

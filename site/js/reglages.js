@@ -1,5 +1,7 @@
 // La page de réglages : elle remplace Elementor pour l'accueil, et l'admin WordPress pour les jeux.
 import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs';
+import { creerOngletFragments } from './reglages-fragments.js';
+import { creerOngletsJeux } from './reglages-jeux.js';
 
 const { base, service } = window.BAYSIDE;
 const zone = document.querySelector('#reglages');
@@ -68,7 +70,8 @@ function connexion(texte = '') {
   });
 }
 
-const ONGLETS = { accueil: ['L’accueil', ongletAccueil], coffre: ['Le coffre mystère', ongletCoffre], calendrier: ['Le calendrier', ongletCalendrier], avis: ['Les avis', ongletAvis] };
+const jeux = creerOngletsJeux({ api, champ, coche, photo, ordre, brancher, dire: (...a) => dire(...a), sale: () => sale(), e });
+const ONGLETS = { accueil: ['L’accueil', ongletAccueil], modules: ['Activer ou désactiver', ongletModules], coffre: ['Le coffre mystère', jeux.coffre], calendrier: ['Le calendrier', ongletCalendrier], caverne: ['La Caverne', jeux.caverne], ticket: ['Le ticket à gratter', jeux.ticket], precommande: ['La précommande VIP', jeux.precommande], fragments: ['Les Fragments', creerOngletFragments({ api, champ, coche, photo, ordre, brancher, dire: (...a) => dire(...a), sale: () => sale(), e, adresse, base })], avis: ['Les avis', ongletAvis] };
 async function ouvrir(nom) {
   modifie(false);
   zone.innerHTML = `<nav class="onglets" aria-label="Réglages">${Object.entries(ONGLETS).map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === nom ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
@@ -192,33 +195,33 @@ async function ongletAccueil(panneau) {
   });
 }
 
-/* ---------- Le coffre ---------- */
-async function ongletCoffre(panneau) {
-  const [{ reglages: etat }, { gagnants }] = await Promise.all([api('GET', 'coffre'), api('GET', 'coffre/gagnants')]);
-  etat.listeCodes = etat.codes.join('\n');
+/* ---------- Activer ou désactiver ---------- */
+const PARTIES = [
+  ['coffre', 'La Caisse Mystère', 'caisse/'], ['calendrier', 'Le calendrier de l’Avent', 'calendrier/'], ['caverne', 'La Caverne', 'caverne/'], ['ticket', 'Le ticket à gratter', 'private/'],
+  ['precommande', 'La précommande VIP', 'preorder-vip/'], ['fragments', 'Les Fragments', 'fragment/'], ['avis', 'Les avis des clients', 'avis/'], ['magazine', 'Le magazine', 'magazine/'],
+];
+async function ongletModules(panneau) {
+  let { modules } = await fetch(`${service}/api/modules`).then((r) => r.json());
+  zone.querySelector('.enregistrer button').hidden = true; // ici, chaque bouton agit tout de suite
   function dessiner() {
-    panneau.innerHTML = `<div class="formulaire large">
-    <section><h2>Les codes</h2>${champ('Un code de 4 chiffres par ligne', 'listeCodes', etat.listeCodes, { type: 'long', lignes: 10 })}
-      ${champ('Un code peut resservir après, en minutes', 'delaiCodeMinutes', etat.delaiCodeMinutes, { type: 'number', plus: 'min="0"', aide: 'Avec 0, un code ne sert qu’une seule fois.' })}</section>
-    <section><h2>Les chances</h2><div class="trois">${champ('Lot rare, en %', 'rarePourcent', etat.rarePourcent, { type: 'number', plus: 'min="0" max="100"' })}${champ('Lot épique, en %', 'epicPourcent', etat.epicPourcent, { type: 'number', plus: 'min="0" max="100"' })}${champ('Édition limitée, 1 chance sur', 'specialUnSur', etat.specialUnSur, { type: 'number', plus: 'min="1"' })}</div></section>
-    <section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"', aide: 'Chaque gain est annoncé dans ce salon. Gardez cette adresse pour vous.' })}</section>
-    <section><h2>Les derniers gagnants</h2><div class="tableau"><table><thead><tr><th>Date</th><th>Client</th><th>Code</th><th>Gain</th></tr></thead><tbody>${gagnants.slice(0, 200).map((g) => `<tr><td>${e(g.date)}</td><td>${e(g.nom ?? g.client)}</td><td>${e(g.code)}</td><td>${e(typeof g.lot === 'object' ? g.lot.nom : g.lot)}</td></tr>`).join('') || '<tr><td colspan="4">Personne n’a encore ouvert de coffre.</td></tr>'}</tbody></table></div></section>
-    <section><h2>Les ${etat.lots.length} lots</h2><div class="lots">${etat.lots.map((l, i) => `<div class="lot">${champ('Nom', `lots.${i}.nom`, l.nom)}<label class="champ"><span>Rareté</span><select data-cle="lots.${i}.rarete">${[['common', 'Commun'], ['rare', 'Rare'], ['epic', 'Épique'], ['special', 'Édition limitée']].map(([k, t]) => `<option value="${k}" ${k === l.rarete ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${photo(`lots.${i}.image`, l.image)}<button class="retirer" type="button" data-agir="retirer" data-liste="lots" data-i="${i}">Retirer ce lot</button></div>`).join('')}</div>
-      <button class="bouton calme" type="button" data-agir="lot">Ajouter un lot</button></section></div>`;
+    panneau.innerHTML = `<div class="formulaire large"><section><h2>Ce qui est activé sur le site</h2>
+      <p>Une partie désactivée se ferme tout de suite et son lien quitte le menu dans les cinq minutes. Ses codes, ses lots et ses gagnants sont gardés : vous retrouvez tout en la réactivant.</p>
+      <ul class="parties">${PARTIES.map(([k, t, c]) => `<li class="${modules[k] ? 'active' : ''}"><div><b>${t}</b><span>${modules[k] ? 'Activé' : 'Désactivé'}</span></div><a href="${base}/${c}" target="_blank" rel="noopener">Voir la page</a><button class="bouton ${modules[k] ? 'calme' : ''}" type="button" data-agir="${k}" aria-label="${modules[k] ? 'Désactiver' : 'Activer'} : ${t}">${modules[k] ? 'Désactiver' : 'Activer'}</button></li>`).join('')}</ul></section></div>`;
   }
   dessiner();
-  brancher(panneau, etat, {
-    dessiner,
-    agir() { etat.lots.push({ nom: '', rarete: 'common', image: '' }); sale(); dessiner(); },
-    async enregistrer() {
-      const lignes = etat.listeCodes.split(/\s+/).filter(Boolean);
-      const faux = lignes.filter((c) => !/^\d{4}$/.test(c));
-      if (faux.length) throw new Error(`Ces codes n’ont pas 4 chiffres : ${faux.slice(0, 5).join(', ')}. Corrigez-les, puis enregistrez.`);
-      const { listeCodes, ...envoi } = etat;
-      await api('PUT', 'coffre', { ...envoi, codes: lignes });
-      return `C’est enregistré : ${new Set(lignes).size} codes peuvent ouvrir le coffre.`;
-    },
-  });
+  panneau.oninput = panneau.onchange = null;
+  panneau.onclick = async (ev) => {
+    const b = ev.target.closest('[data-agir]');
+    if (!b) return;
+    const k = b.dataset.agir;
+    b.disabled = true; dire('Un instant…');
+    try {
+      ({ modules } = await api('PUT', 'modules', { module: k, actif: !modules[k] }));
+      dessiner();
+      panneau.querySelector(`[data-agir="${k}"]`).focus();
+      dire(`C’est fait. ${PARTIES.find((x) => x[0] === k)[1]} : ${modules[k] ? 'activé' : 'désactivé'}.`);
+    } catch (err) { b.disabled = false; dire(err.message, true); }
+  };
 }
 
 /* ---------- Les avis ---------- */

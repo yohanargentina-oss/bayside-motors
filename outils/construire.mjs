@@ -6,6 +6,8 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adresse, blocs, carteAvis, e, image, prix, promo, unAvis } from '../site/gabarits/accueil.mjs';
+import { pagesFragments } from '../site/gabarits/fragments.mjs';
+import { pagesJeux } from '../site/gabarits/jeux.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.SORTIE || join(RACINE, 'dist');
@@ -31,13 +33,16 @@ const actif = (f) => `${BASE}/${f}?v=${empreinte(f)}`;
 
 const MENU = [['', 'Accueil'], ['boutique/', 'Boutique'], ['calendrier/', 'Calendrier'], ['avis/', 'Avis'], ['caisse/', 'Caisse Mystère']];
 const MENU2 = [['magazine/', 'magazine'], ['faq/', 'FAQ'], ['evenements/', 'Événements'], ['ou-sommes-nous/', 'Ou sommes-nous ?']];
+// Ce qui se désactive dans les réglages : l'adresse de la page => son nom là-bas.
+const MODULES = { 'caisse/': 'coffre', 'calendrier/': 'calendrier', 'avis/': 'avis', 'magazine/': 'magazine' };
+const modules = existsSync(join(RACINE, 'contenu/modules.json')) ? lire('modules.json') : {};
 const icones = JSON.parse(readFileSync(join(RACINE, 'site/icones.json'), 'utf8'));
 // Les textes gardent leur gras et leur italique ; toute autre balise est affichée telle quelle.
 const riche = (t) => e(t).replace(/&lt;(\/?(?:strong|em)|br)&gt;/g, '<$1>');
 const parasRiches = (l) => l.map((t) => `<p>${riche(t)}</p>`).join('');
 
-function page(chemin, { titre, description, corps, partage = 'images/entete/moto.webp', script = '', classe = '', cache = false }) {
-  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}"${c === chemin ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+function page(chemin, { titre, description, corps, partage = 'images/entete/moto.webp', script = '', styles = [], classe = '', cache = false, module = MODULES[chemin] }) {
+  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}"${c === chemin ? ' aria-current="page"' : ''}${MODULES[c] ? ` data-lien-module="${MODULES[c]}"${modules[MODULES[c]] === false ? ' hidden' : ''}` : ''}>${t}</a>`).join('');
   const html = `<!doctype html>
 <html lang="fr">
 <head>
@@ -51,9 +56,9 @@ ${cache ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="${u('images/marque/icone.png')}">
 <link rel="preload" href="${u('polices/BebasNeue-400.woff2')}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${actif('style.css')}">
+${['style.css', ...styles].map((f) => `<link rel="stylesheet" href="${actif(f)}">`).join('\n')}
 </head>
-<body class="${classe}">
+<body class="${classe}"${module ? ` data-module="${module}"${modules[module] === false ? ' data-ferme' : ''}` : ''}>
 <a class="saut" href="#contenu">Aller au contenu</a>
 <header class="tete"><div class="tete-rang">
   <a class="logo" href="${u()}"><img src="${u('images/marque/logo-480.webp')}" width="480" height="237" alt="Bayside Motors, retour à l’accueil"></a>
@@ -61,9 +66,10 @@ ${cache ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href
   <details class="tiroir"><summary aria-label="Menu">${icones.menu}${icones.fermer}</summary><nav aria-label="Menu">${liens(MENU)}${liens(MENU2)}</nav></details>
   <form class="chercher" role="search" action="${u('boutique/')}"><input type="search" name="q" placeholder="Rechercher ..." aria-label="Rechercher un véhicule" autocomplete="off"><button aria-label="Rechercher">${icones.loupe}</button></form>
 </div></header>
-<main id="contenu">${corps}</main>
+<main id="contenu">${corps}${module ? `<section class="boite ferme"><h2>C’est fermé pour le moment</h2><p>Cette page rouvrira plus tard. Les véhicules, eux, sont toujours à la boutique.</p><a class="bouton" href="${u('boutique/')}">Voir la boutique</a></section>` : ''}</main>
 <footer class="pied"><nav aria-label="Autres pages">${liens(MENU2)}</nav><p>2025 BAYSIDE – ALL RIGHTS RESERVED.</p></footer>
 <script>window.BAYSIDE=${JSON.stringify({ base: BASE, service: SERVICE }).replace(/</g, '\\u003c')}</script>
+<script type="module" src="${actif('js/modules.js')}"></script>
 ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
 </body>
 </html>`;
@@ -105,7 +111,7 @@ page('', {
 <div class="boite"><p class="gros devise">${e(textes.accueil.devise)}</p><p class="intro">${riche(textes.accueil.intro)}</p></div>
 ${promo(accueil.promo, BASE)}
 ${blocs(accueil.blocs, BASE)}
-<section class="tapis" aria-label="Les derniers avis"><ul tabindex="0">${avis.slice(0, 10).map(carteAvis).join('')}</ul><p>← Glissez pour voir plus d'avis →</p></section>
+<section class="tapis" data-lien-module="avis"${modules.avis === false ? ' hidden' : ''} aria-label="Les derniers avis"><ul tabindex="0">${avis.slice(0, 10).map(carteAvis).join('')}</ul><p>← Glissez pour voir plus d'avis →</p></section>
 <h2 class="gros expertise">${e(textes.accueil.expertise)}</h2>
 <ul class="services">${textes.accueil.services.map(([ic, t, d]) => `<li>${icones[ic]}<h3>${e(t)}</h3><p>${e(d)}</p></li>`).join('')}</ul>
 <h2 class="gros titre-marques">${e(textes.accueil.titreMarques)}</h2>
@@ -214,6 +220,9 @@ page('calendrier/', {
   titre: 'Calendrier | Bayside Motors', description: 'Du 1er au 25 décembre, une case à ouvrir chaque jour et un cadeau à venir chercher au garage.', script: 'js/calendrier.js', classe: 'jeu',
   corps: `<div class="calendrier"><h1>${e(textes.calendrier.titre)}</h1><p class="calendrier-intro">${e(textes.calendrier.intro)}</p><div id="calendrier"></div><p class="calendrier-pied">Bayside Motors — Édition Noël</p></div>`,
 });
+// Hors du menu, du plan du site et des moteurs de recherche : on y entre par son adresse, comme avant.
+const fragments = pagesFragments({ u, e, base: BASE }).map((x) => ({ ...x, module: 'fragments' }));
+for (const { chemin, ...jeu } of [...pagesJeux({ u, e, textes }), ...fragments]) page(chemin, { ...jeu, cache: true });
 page('reglages/', { titre: 'Réglages | Bayside Motors', description: '', script: 'js/reglages.js', classe: 'reglages', cache: true, corps: '<div id="reglages"></div>' });
 
 /* Les anciennes adresses mènent au bon endroit. */
@@ -226,7 +235,7 @@ cpSync(join(DIST, 'perdu/index.html'), join(DIST, '404.html'));
 rmSync(join(DIST, 'perdu'), { recursive: true });
 
 for (const d of ['images', 'medias']) cpSync(join(RACINE, d), join(DIST, d), { recursive: true, filter: (f) => !f.endsWith('-origine.mp4') });
-for (const d of ['js', 'polices', 'gabarits', 'style.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
+for (const d of ['js', 'polices', 'gabarits', 'style.css', 'jeux.css', 'fragments.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
 mkdirSync(join(DIST, 'contenu'), { recursive: true });
 writeFileSync(join(DIST, 'contenu/produits.json'), JSON.stringify(produits.map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photo(p) }))));
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nDisallow: ${BASE}/reglages/\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);

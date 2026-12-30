@@ -22,7 +22,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .bouton{display:inline-block;min-height:44px;padding:10px 22px;border:2px solid #fff;background:#000;color:#fff;font:400 20px/1.1 var(--titre);letter-spacing:1px;text-decoration:none;cursor:pointer}
 .bouton:hover{background:#fff;color:#000}.bouton:disabled{opacity:.5;cursor:default}.bouton.calme{border-width:1px;border-color:#666}
 .message{margin:0;color:#ff6b6b}.message:empty{display:none}.message.info{color:#fff}
-.perdu{padding:80px 0;text-align:center}.perdu p{margin:12px 0 24px}
+:is(.perdu,.ferme){padding:80px 0;text-align:center}:is(.perdu,.ferme) p{margin:12px 0 24px}body:not([data-ferme]) .ferme,[data-ferme] main>:not(.ferme){display:none!important}
 /* en-tête et pied */
 .tete{position:sticky;top:0;z-index:10;background:#000}
 .tete-rang{display:flex;align-items:center;width:min(1147px,100%);min-height:69px;margin:0 auto}
@@ -131,7 +131,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .champ{display:block}.champ>span{display:block;margin-bottom:6px;font-weight:500}.champ input,.champ select,.champ textarea{width:100%;min-height:50px;padding:10px 14px;background:#1a1a1a;border:1px solid #666;border-radius:0}.champ textarea{min-height:120px;resize:vertical}.photo .bouton.calme,.formulaire .bouton{display:inline-flex;align-items:center}
 /* réglages */
 #reglages{margin:0 auto;padding:28px 0 110px;width:min(1500px,100% - 2*var(--marge))}.panneau h2,.formulaire h2{font-size:32px}.connexion{display:grid;gap:18px;max-width:420px;margin:6vh auto}
-.onglets{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--trait);margin-bottom:24px}.onglets button{flex:none;padding:14px 18px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;cursor:pointer}.onglets [aria-current]{border-color:var(--vif)}
+.onglets{display:flex;flex-wrap:wrap;gap:0 6px;border-bottom:1px solid var(--trait);margin-bottom:24px}.onglets button{flex:none;padding:14px 18px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;cursor:pointer}.onglets [aria-current]{border-color:var(--vif)}
 .atelier{display:grid;gap:28px}.formulaire{display:grid;gap:40px;min-width:0}.formulaire section{display:grid;gap:16px;min-width:0}.formulaire h2{font-size:2rem}.formulaire p{margin:0}
 .formulaire fieldset{display:grid;gap:14px;margin:0;padding:18px;border:1px solid var(--trait);border-radius:10px;min-width:0}.formulaire legend{padding:0 8px;font-weight:600}.formulaire small{display:block;margin-top:5px;font-size:.93rem;color:var(--doux)}
 .coche{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:500;cursor:pointer}.coche input{width:22px;height:22px;flex:none;accent-color:var(--vif)}
@@ -144,3 +144,4 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(min-width:640px){.deux{display:grid;grid-template-columns:1fr 1fr;gap:14px}.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.lots{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:639px){.deux,.trois{display:grid;gap:14px}}
 @media(min-width:1100px){.atelier{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.apercu{position:sticky;top:96px;align-self:start}.lots{grid-template-columns:repeat(4,1fr)}}
+.parties{display:grid;gap:10px;margin:0;padding:0;list-style:none}.parties li{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:14px 16px;border:1px solid var(--trait);border-left:4px solid #666;border-radius:8px}.parties li.active{border-left-color:#2ecc71}.parties div{flex:1 1 220px}.parties b{display:block}.parties span{color:var(--doux)}.parties .bouton{min-width:140px;justify-content:center}

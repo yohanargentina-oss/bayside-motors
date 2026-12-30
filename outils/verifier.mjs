@@ -23,12 +23,21 @@ const dire = (ok, quoi, detail = '') => { if (!ok) echecs++; console.log(`${ok ?
 
 // Des réglages d'essai, dans un dossier jetable. Le contenu du projet n'est pas touché.
 const donnees = join(TMP, 'donnees'); const copie = join(TMP, 'site');
-for (const d of ['coffre', 'calendrier']) mkdirSync(join(donnees, d), { recursive: true });
+for (const d of ['coffre', 'calendrier', 'caverne', 'ticket', 'precommande', 'fragments']) mkdirSync(join(donnees, d), { recursive: true });
 mkdirSync(join(copie, 'contenu'), { recursive: true });
 for (const f of ['accueil', 'avis']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
 const lots = JSON.parse(readFileSync(join(RACINE, 'prive/coffre-lots.json'), 'utf8'));
 writeFileSync(join(donnees, 'coffre/reglages.json'), JSON.stringify({ lots, codes: ['4821', '4822'] }));
 writeFileSync(join(donnees, 'calendrier/reglages.json'), JSON.stringify({ clients: 'Marc Dupuis\nHélène Morel', modeTest: true, jourTest: 12, jours: Array.from({ length: 25 }, (_, d) => [0, 1, 2, 3].map((s) => ({ prix: s ? '' : `Cadeau du jour ${d + 1}`, image: '', probabilite: 25 }))) }));
+
+writeFileSync(join(donnees, 'caverne/reglages.json'), JSON.stringify({ codes: ['4821', '4822'] }));
+writeFileSync(join(donnees, 'caverne/etat.json'), JSON.stringify({ codes: {}, serie: 0, lots: [{ nom: 'Akuma usée', rarete: 'special', image: 'images/magazine/page-02.webp' }] }));
+writeFileSync(join(donnees, 'ticket/reglages.json'), JSON.stringify({ rarePourcent: 0, specialPourcent: 0, lots: [{ nom: 'Un burger', rarete: 'common', actif: true }] }));
+writeFileSync(join(donnees, 'precommande/reglages.json'), JSON.stringify({ codes: ['OR-77'] }));
+// Un véhicule de deux fragments et un seul code : de quoi gratter une fois.
+const voiture = { cle: 'v1', nom: 'Weevil', nombre: 2, image: 'images/fragments/5557-900.webp', fragments: [1, 2].map(() => ({ image: 'images/fragments/5566-900.webp', rarete: 'common', forge: false })) };
+writeFileSync(join(donnees, 'fragments/reglages.json'), JSON.stringify({ vehicules: [voiture], specialUnSur: 0, exclusifsParJoueur: 0, videoForge: 'medias/fragments-forge.mp4', videoEchange: 'medias/fragments-echange.mp4' }));
+writeFileSync(join(donnees, 'fragments/jeu.json'), JSON.stringify({ suivant: { joueur: 1, code: 2, vendeur: 1, echange: 1, evenement: 1 }, codesParJour: 5, joueurs: {}, codes: { 1234: { id: 1, code: '1234', max: 1, reserve: [], vendeur: null, expire: null, libre: true, cree: '2026-12-01 12:00:00', usages: [] } }, vendeurs: [], demandes: {}, echanges: [], activite: {}, evenements: [] }));
 
 const env = { ...process.env, BASE: '/bayside-motors', SERVICE, SORTIE: join(TMP, 'dist') };
 const construire = () => execSync('node outils/construire.mjs', { cwd: RACINE, env });
@@ -51,11 +60,14 @@ try {
   const soucis = [];
   p.on('pageerror', (x) => soucis.push(`erreur ${x.message}`));
   p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/api/')) soucis.push(`${r.status()} ${r.url()}`); });
+  // L'état activé ou désactivé que GitHub servirait, pris dans le dossier d'essai.
+  const modulesCourants = (r) => r.fulfill({ body: existsSync(join(copie, 'contenu/modules.json')) ? readFileSync(join(copie, 'contenu/modules.json'), 'utf8') : '{}', contentType: 'application/json', headers: { 'access-control-allow-origin': '*' } });
+  await ctx.route('**/contenu/modules.json', modulesCourants);
   mkdirSync(CAPTURES, { recursive: true });
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
   const plan = [...readFileSync(join(TMP, 'dist/sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1].replace(/^.*?\/bayside-motors\//, ''));
-  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/tornado-rat-rod/', 'produit/weevil-custom-limited/', 'reglages/', 'n-existe-pas/'];
+  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/tornado-rat-rod/', 'produit/weevil-custom-limited/', 'caverne/', 'private/', 'preorder-vip/', 'fragment/', 'trade/', 'leaderboard/', 'reglages/', 'n-existe-pas/'];
   const liens = new Set();
   for (const [l, h] of [[375, 812], [1366, 768]]) {
     await p.setViewportSize({ width: l, height: h });
@@ -74,7 +86,7 @@ try {
       });
       m.liens.forEach((x) => liens.add(x.split('#')[0]));
       if (m.deborde > 0 || m.mortes.length || m.petits.length || m.h1 !== 1) dire(false, `${l}px /${c}`, JSON.stringify({ ...m, liens: undefined }).slice(0, 300));
-      if (['', 'boutique/', 'evenements/', 'produit/tornado-rat-rod/', 'caisse/', 'faq/', 'avis/', 'ou-sommes-nous/', 'paint/', 'magazine/', 'calendrier/'].includes(c)) await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
+      if (['', 'boutique/', 'evenements/', 'produit/tornado-rat-rod/', 'caisse/', 'faq/', 'avis/', 'ou-sommes-nous/', 'paint/', 'magazine/', 'calendrier/', 'caverne/', 'private/', 'preorder-vip/', 'fragment/', 'trade/', 'leaderboard/'].includes(c)) await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
     }
   }
   dire(!soucis.filter((s) => !s.includes('n-existe-pas')).length, `${pages.length} pages ouvertes à 2 tailles`, soucis.filter((s) => !s.includes('n-existe-pas')).slice(0, 5).join(' | '));
@@ -156,7 +168,7 @@ try {
 
   // Un client donne son avis, Yohan le lit et le publie.
   await p.click('[data-onglet=avis]'); await p.waitForSelector('[data-cle=employes]');
-  await p.fill('[data-cle=employes]', 'Theo Leroy'); await p.click('.enregistrer button');
+  await p.fill('[data-cle=employes]', 'Luc Vernier'); await p.click('.enregistrer button');
   await p.waitForFunction(() => /avis sont à jour/.test(document.querySelector('.enregistrer .message').textContent));
   const visiteur = await (await nav.newContext({ viewport: { width: 1366, height: 900 } })).newPage();
   await visiteur.goto(`${URL_SITE}/avis/`); await visiteur.waitForSelector('option[value=employe]', { state: 'attached' });
@@ -172,7 +184,7 @@ try {
   await p.screenshot({ path: join(CAPTURES, 'reglages-avis.png') });
   await p.click('[data-agir=publier]'); await p.waitForFunction(() => /est publié/.test(document.querySelector('.enregistrer .message').textContent));
   const [premier] = JSON.parse(readFileSync(join(copie, 'contenu/avis.json'), 'utf8'));
-  dire(premier.nom === 'Marc Dupuis' && premier.note === 4 && premier.sujet === 'Employé - Theo Leroy' && premier.texte === 'Très bon <b>vendeur</b>' && !premier.id, 'avis, publié dans la liste du site', premier.sujet);
+  dire(premier.nom === 'Marc Dupuis' && premier.note === 4 && premier.sujet === 'Employé - Luc Vernier' && premier.texte === 'Très bon <b>vendeur</b>' && !premier.id, 'avis, publié dans la liste du site', premier.sujet);
 
   // 5. Les réglages : coffre et calendrier
   await p.click('[data-onglet=coffre]');
@@ -213,6 +225,100 @@ try {
   await intrus.fill('#calendrier input', 'AUTRE-11'); await intrus.click('#calendrier [type=submit]');
   await intrus.waitForFunction(() => /pas le bon mot/.test(document.querySelector('#calendrier .message').textContent));
   dire(true, 'calendrier, mauvais mot secret refusé');
+
+  // 7. La Caverne, le ticket et la précommande VIP, sur ordinateur puis au téléphone pour les captures.
+  const joueur = await (await nav.newContext({ viewport: { width: 1366, height: 900 } })).newPage();
+  await joueur.route('**/contenu/modules.json', modulesCourants);
+  joueur.on('pageerror', (x) => soucis.push(`erreur ${x.message}`));
+  const photo = (nom) => joueur.screenshot({ path: join(CAPTURES, `${nom}.png`), fullPage: true });
+  await joueur.goto(`${URL_SITE}/caverne/`);
+  await joueur.fill('[name=nom]', 'Marc Dupuis'); await joueur.fill('[name=code]', '4821');
+  await photo('caverne-rempli');
+  await joueur.click('.coffre form button'); await joueur.waitForSelector('.gain:not([hidden])');
+  await joueur.waitForTimeout(500); await photo('caverne-gain');
+  dire(/lot légendaire!.*Akuma usée/s.test(await joueur.textContent('.gain')), 'caverne, lot gagné', (await joueur.textContent('.gain')).trim());
+  await joueur.fill('[name=code]', '4822'); await joueur.click('.coffre form button');
+  await joueur.waitForFunction(() => document.querySelector('.coffre .message').textContent);
+  dire(/plus aucun lot/.test(await joueur.textContent('.coffre .message')), 'caverne, vide après le dernier lot');
+
+  await joueur.goto(`${URL_SITE}/private/`);
+  await joueur.fill('[name=nom]', 'Marc Dupuis'); await photo('ticket-rempli');
+  await joueur.click('.stl-button'); await joueur.waitForSelector('.stl-ticket-section:not([hidden])');
+  await photo('ticket-pris');
+  const gris = await joueur.locator('.stl-scratch-card canvas').boundingBox();
+  await joueur.mouse.move(gris.x + 20, gris.y + 60); await joueur.mouse.down();
+  for (const y of [60, 90, 120]) for (let x = 20; x < 300; x += 14) await joueur.mouse.move(gris.x + x, gris.y + y);
+  await joueur.mouse.up(); await photo('ticket-gratte');
+  const vide = await joueur.evaluate(() => { const c = document.querySelector('.stl-scratch-card canvas'); return c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3]; });
+  dire(vide === 0 && await joueur.textContent('.stl-prize-value') === 'Un burger', 'ticket, gratté et lot lisible');
+  await joueur.reload(); await joueur.fill('[name=nom]', 'Marc Dupuis'); await joueur.click('.stl-button');
+  await joueur.waitForSelector('.stl-error-text:not([hidden])');
+  dire(/déjà obtenu un ticket/.test(await joueur.textContent('.stl-error-text')), 'ticket, deuxième refusé');
+
+  await joueur.goto(`${URL_SITE}/preorder-vip/`);
+  await joueur.fill('.bvp-vip-screen [name=nom]', 'Marc Dupuis'); await joueur.fill('.bvp-vip-screen [name=code]', 'FAUX'); await joueur.click('.bvp-vip-screen button');
+  await joueur.waitForSelector('.bvp-vip-screen .bvp-error:not([hidden])');
+  dire(/Code VIP invalide/.test(await joueur.textContent('.bvp-vip-screen .bvp-error')), 'précommande, faux code refusé');
+  await joueur.fill('.bvp-vip-screen [name=code]', 'OR-77'); await joueur.click('.bvp-vip-screen button');
+  await joueur.waitForSelector('.bvp-atelier:not([hidden])'); await joueur.waitForTimeout(2200); await photo('vip-1');
+  const etape = (n) => joueur.locator(`[data-etape="${n}"]`);
+  await etape(1).locator('[data-vers="2"]').click(); await etape(2).locator('[data-vers="3"]').click();
+  dire(/chaque catégorie esthétique/.test(await etape(2).locator('.bvp-error').textContent()), 'précommande, choix manquant refusé');
+  await joueur.fill('[name=principale]', 'Noir mat');
+  for (const g of await etape(2).locator('.bvp-grid').all()) await g.locator('.bvp-opt').nth(1).click();
+  await etape(2).locator('[data-precision]:visible input').fill('Dorées'); await photo('vip-2');
+  await etape(2).locator('[data-vers="3"]').click();
+  await etape(3).locator('.bvp-opt').first().click(); await joueur.fill('[name=lieu]', 'Paleto Bay, devant le garage'); await photo('vip-3');
+  await etape(3).locator('[data-vers="4"]').click(); await joueur.check('[name=accord]'); await photo('vip-4');
+  await etape(4).locator('[type=submit]').click(); await joueur.waitForSelector('.bvp-merci:not([hidden])'); await photo('vip-5');
+  const [vip] = JSON.parse(readFileSync(join(donnees, 'precommande/commandes.json'), 'utf8'));
+  dire(vip.nom === 'Marc Dupuis' && /Noir mat/.test(vip.couleurs) && vip.choix.some(([, v]) => v.endsWith('— Dorées')), 'précommande, notée au complet', vip.numero);
+
+  await joueur.goto(`${URL_SITE}/fragment/`);
+  await joueur.fill('#gratter [name=nom]', 'Marc Dupuis'); await joueur.fill('#gratter [name=code]', '1234'); await joueur.click('#gratter .agir');
+  await joueur.waitForSelector('.grattoir canvas'); await joueur.waitForTimeout(600); await photo('fragment-ticket');
+  const ticketGris = await joueur.locator('.grattoir canvas').boundingBox();
+  await joueur.mouse.move(ticketGris.x + 5, ticketGris.y + 20); await joueur.mouse.down();
+  for (let y = 15; y < ticketGris.height; y += 22) for (let x = 5; x < ticketGris.width; x += 20) await joueur.mouse.move(ticketGris.x + x, ticketGris.y + y);
+  await joueur.mouse.up(); await joueur.waitForTimeout(1500); await photo('fragment-gratte');
+  const gratteur = JSON.parse(readFileSync(join(donnees, 'fragments/jeu.json'), 'utf8')).joueurs;
+  dire(Object.values(gratteur).length === 1 && Object.keys(Object.values(gratteur)[0].fragments.v1).length === 1, 'fragments, un ticket gratté, un fragment noté');
+  await joueur.goto(`${URL_SITE}/fragment/`); await joueur.fill('#collection [name=nom]', 'marc dupuis'); await joueur.click('#collection .agir');
+  await joueur.waitForFunction(() => /Weevil/.test(document.querySelector('#collection .vue').textContent), null, { timeout: 6000 }).catch(() => {}); await photo('fragment-collection');
+  dire(/1\s*\/\s*2/.test(await joueur.textContent('#collection .vue')), 'fragments, collection affichée');
+  await joueur.goto(`${URL_SITE}/leaderboard/`); await joueur.waitForSelector('.rangs li'); await photo('fragment-classement');
+  dire(/Marc Dupuis/i.test(await joueur.textContent('.rangs')), 'fragments, classement');
+  await joueur.goto(`${URL_SITE}/trade/`); await joueur.waitForFunction(() => document.querySelectorAll('[name=joueur] option').length > 1);
+  dire(true, 'fragments, échange : les joueurs se choisissent');
+
+  // 8. Leurs réglages, puis un jeu désactivé et réactivé.
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.goto(`${URL_SITE}/reglages/`);
+  const onglet = async (nom, attendre) => { await p.click(`[data-onglet=${nom}]`); await p.waitForSelector(attendre); };
+  const garder = async (motif) => { await p.click('.enregistrer button'); await p.waitForFunction((m) => new RegExp(m).test(document.querySelector('.enregistrer .message').textContent), motif, { timeout: 8000 }).catch(() => {}); const m = await p.textContent('.enregistrer .message'); return [new RegExp(motif).test(m), m]; };
+  await onglet('caverne', '[data-cle=enPlus]');
+  dire(/La Caverne est vide/.test(await p.textContent('.panneau')), 'réglages, caverne vide annoncée');
+  await p.fill('[data-cle=enPlus]', 'Bati usée\nHexer usée'); await p.selectOption('[data-cle=enPlusRarete]', 'rare'); await p.click('[data-agir=masse]');
+  let [bien, mot] = await garder('codes peuvent ouvrir la Caverne');
+  const stock = JSON.parse(readFileSync(join(donnees, 'caverne/etat.json'), 'utf8'));
+  dire(bien && stock.lots.length === 2 && stock.lots.every((x) => x.rarete === 'rare'), 'réglages, lots de la caverne ajoutés', mot);
+  await p.screenshot({ path: join(CAPTURES, 'reglages-caverne.png'), fullPage: true });
+  await onglet('ticket', '[data-cle=enPlus]'); await p.fill('[data-cle=rarePourcent]', '12'); await p.screenshot({ path: join(CAPTURES, 'reglages-ticket.png'), fullPage: true });
+  [bien, mot] = await garder('1 lot peut sortir'); dire(bien, 'réglages, ticket enregistré', mot);
+  await onglet('precommande', '[data-agir=categorie]'); dire(/Marc Dupuis/.test(await p.textContent('.panneau')), 'réglages, précommande visible');
+  await p.locator('[data-agir=option]').first().click(); await p.fill('[data-cle="categories.0.options.3.nom"]', 'Capot chromé'); await p.screenshot({ path: join(CAPTURES, 'reglages-vip.png'), fullPage: true });
+  [bien, mot] = await garder('VIP ouvre la page'); dire(bien && /Capot chromé/.test(readFileSync(join(donnees, 'precommande/reglages.json'), 'utf8')), 'réglages, choix VIP ajouté', mot);
+  await onglet('fragments', '[data-pli=codes]'); await p.screenshot({ path: join(CAPTURES, 'reglages-fragments.png'), fullPage: true });
+  await p.locator('[data-pli]').evaluateAll((l) => l.forEach((x) => { x.open = true; })); await p.waitForTimeout(500); await p.screenshot({ path: join(CAPTURES, 'reglages-fragments-tout.png'), fullPage: true });
+  await p.fill('[data-cle=coutForge]', '4'); [bien, mot] = await garder('enregistré'); dire(bien && JSON.parse(readFileSync(join(donnees, 'fragments/reglages.json'), 'utf8')).coutForge === 4, 'réglages, fragments enregistrés', mot);
+  await onglet('modules', '[data-agir=coffre]'); await p.click('[data-agir=coffre]'); await p.waitForFunction(() => /désactivé\./.test(document.querySelector('.enregistrer .message').textContent));
+  await p.screenshot({ path: join(CAPTURES, 'reglages-modules.png'), fullPage: true });
+  await joueur.goto(`${URL_SITE}/caisse/`); await joueur.waitForSelector('.ferme'); await photo('ferme');
+  dire(await joueur.locator('.coffre').isHidden() && await joueur.locator('.menu [data-lien-module=coffre]').isHidden(), 'jeu désactivé : page fermée, lien parti du menu');
+  await p.click('[data-agir=coffre]'); await p.waitForFunction(() => / activé\./.test(document.querySelector('.enregistrer .message').textContent));
+  await joueur.reload(); await joueur.waitForSelector('.coffre');
+  dire(await joueur.locator('.ferme').isHidden(), 'jeu réactivé : page rouverte');
+
   dire(!soucis.filter((s) => s.startsWith('erreur')).length, 'aucune erreur dans le navigateur', soucis.filter((s) => s.startsWith('erreur')).join(' | '));
 } catch (x) { dire(false, 'arrêt en route', x.message.split('\n').slice(0, 3).join(' ')); } finally {
   await nav.close(); web.close(); srv.kill();
