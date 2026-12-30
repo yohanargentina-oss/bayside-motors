@@ -1,6 +1,6 @@
 {
-  "adresse": "https://yohanargentina-oss.github.io/bayside-motors",
-  "base": "/bayside-motors",
-  "domaine": "",
+  "adresse": "https://moto.concessionairediamond.fr",
+  "base": "",
+  "domaine": "moto.concessionairediamond.fr",
   "service": "https://bayside-service.bayside-motors.workers.dev"
 }
