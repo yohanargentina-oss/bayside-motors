@@ -116,7 +116,7 @@ try {
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
   const plan = [...readFileSync(join(TMP, 'dist/sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1].replace(/^.*?\/bayside-motors\//, ''));
-  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/tornado-rat-rod/', 'produit/weevil-custom-limited/', 'caverne/', 'private/', 'preorder-vip/', 'fragment/', 'trade/', 'leaderboard/', 'reglages/', 'n-existe-pas/'];
+  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/tornado-rat-rod/', 'produit/weevil-custom-limited/', 'caverne/', 'private/', 'preorder-vip/', 'fragment/', 'trade/', 'leaderboard/', 'wp-admin/', 'n-existe-pas/'];
   const liens = new Set();
   for (const [l, h] of process.env.RAPIDE ? [] : [[375, 812], [1366, 768]]) {
     await p.setViewportSize({ width: l, height: h });
@@ -190,7 +190,9 @@ try {
   dire(/déjà utilisé/.test(await p.textContent('.coffre .message')), 'coffre, même code refusé juste après');
 
   // 4. Les réglages : l'accueil
-  await p.goto(`${URL_SITE}/reglages/`);
+  await p.goto(`${URL_SITE}/reglages/`); await p.waitForURL(/\/wp-admin\/$/);
+  dire(true, 'réglages, l’ancienne adresse mène à /wp-admin/');
+  await p.goto(`${URL_SITE}/wp-admin/`);
   await p.fill('[name=mdp]', 'pas-le-bon'); await p.click('.connexion button');
   await p.waitForFunction(() => document.querySelector('.connexion .message').textContent);
   dire(/faux/.test(await p.textContent('.connexion .message')), 'réglages, mauvais mot de passe refusé');
@@ -290,7 +292,7 @@ try {
   const entrer = async (nom, provisoire, neuf, l = 390) => {
     const c = await nav.newContext({ viewport: { width: l, height: 844 } }); const q = await c.newPage();
     q.on('pageerror', (x) => soucis.push(`erreur ${nom} : ${x.message}`));
-    await q.goto(`${URL_SITE}/reglages/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
+    await q.goto(`${URL_SITE}/wp-admin/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
     await q.waitForSelector('[name=encore]'); await q.fill('[name=ancien]', provisoire).catch(() => {}); await q.fill('[name=nouveau]', neuf); await q.fill('[name=encore]', neuf);
     await q.click('form button[type=submit]'); await q.waitForSelector('.reg-menu', { state: 'attached' }); await q.waitForTimeout(500);
     return q;
@@ -425,7 +427,7 @@ try {
 
   // 8. Leurs réglages, puis un jeu désactivé et réactivé.
   await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto(`${URL_SITE}/reglages/`);
+  await p.goto(`${URL_SITE}/wp-admin/`);
   const onglet = async (nom, attendre) => { await p.click(`[data-onglet=${nom}]`); await p.waitForSelector(attendre); };
   const garder = async (motif) => { await p.click('.enregistrer button'); await p.waitForFunction((m) => new RegExp(m).test(document.querySelector('.enregistrer .message').textContent), motif, { timeout: 8000 }).catch(() => {}); const m = await p.textContent('.enregistrer .message'); return [new RegExp(motif).test(m), m]; };
   await onglet('caverne', '[data-cle=enPlus]');

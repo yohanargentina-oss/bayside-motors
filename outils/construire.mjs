@@ -207,8 +207,8 @@ page('calendrier/', {
 const fragments = pagesFragments({ u, e, base: BASE }).map((x) => ({ ...x, module: 'fragments' }));
 for (const { chemin, ...jeu } of [...pagesJeux({ u, e, textes }), ...fragments]) page(chemin, { ...jeu, cache: true });
 /* Les réglages : une page à part, sans l'en-tête ni le pied du site, rangée comme l'admin de WordPress. */
-mkdirSync(join(DIST, 'reglages'), { recursive: true });
-writeFileSync(join(DIST, 'reglages/index.html'), `<!doctype html>
+mkdirSync(join(DIST, 'wp-admin'), { recursive: true });
+writeFileSync(join(DIST, 'wp-admin/index.html'), `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -226,7 +226,7 @@ writeFileSync(join(DIST, 'reglages/index.html'), `<!doctype html>
 </html>`);
 
 /* Les anciennes adresses mènent au bon endroit. */
-for (const [de, vers] of [['coffre/', 'caisse/'], ['calendrier-de-lavent/', 'calendrier/']]) {
+for (const [de, vers] of [['reglages/', 'wp-admin/'], ['coffre/', 'caisse/'], ['calendrier-de-lavent/', 'calendrier/']]) {
   mkdirSync(join(DIST, de), { recursive: true });
   writeFileSync(join(DIST, de, 'index.html'), `<!doctype html><html lang="fr"><meta charset="utf-8"><title>Bayside Motors</title><link rel="canonical" href="${e(SITE)}/${vers}"><meta http-equiv="refresh" content="0; url=${u(vers)}"><a href="${u(vers)}">Continuer vers la page</a></html>`);
 }
@@ -274,7 +274,7 @@ writeFileSync(join(DIST, 'contenu/images.json'), JSON.stringify(bibliotheque));
 writeFileSync(join(DIST, 'contenu/produits.json'), JSON.stringify(produits.map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photo(p) }))));
 // La liste entière, pour l'onglet Boutique des réglages et la page des articles neufs.
 writeFileSync(join(DIST, 'contenu/produits-complets.json'), JSON.stringify(produits));
-writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nDisallow: ${BASE}/reglages/\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
+writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nDisallow: ${BASE}/wp-admin/\nDisallow: ${BASE}/reglages/\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
 const pages = [...MENU.map((m) => m[0]), ...MENU2.map((m) => m[0]), 'paint/', ...produits.map((p) => `produit/${p.id}/`)];
 writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${e(SITE)}/${p}</loc></url>`).join('')}</urlset>`);
 writeFileSync(join(DIST, '.nojekyll'), '');
