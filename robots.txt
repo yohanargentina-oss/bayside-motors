@@ -1,3 +1,4 @@
 User-agent: *
+Disallow: /wp-admin/
 Disallow: /reglages/
 Sitemap: https://moto.concessionairediamond.fr/sitemap.xml
